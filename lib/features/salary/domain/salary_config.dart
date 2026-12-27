@@ -1,0 +1,146 @@
+﻿import '../../../core/constants/enums.dart';
+
+class SalaryConfig {
+  final double monthlySalary;
+  final SalaryType salaryType;
+  final int workingDaysPerWeek;
+  final List<int> workingWeekdays; // DateTime.monday..sunday
+  final int workingHoursPerDay;
+  final String startTime; // HH:mm
+  final String endTime; // HH:mm
+  final int breakMinutes;
+  final double allowanceTransport;
+  final double allowanceMeal;
+  final double allowanceOther;
+  final double bonus;
+  final double overtimeMultiplierWeekday;
+  final double overtimeMultiplierSaturday;
+  final double overtimeMultiplierSunday;
+  final double overtimeMultiplierHoliday;
+  final double lateDeductionPerMinute;
+  final double earlyLeaveDeductionPerMinute;
+
+  const SalaryConfig({
+    required this.monthlySalary,
+    required this.salaryType,
+    required this.workingDaysPerWeek,
+    required this.workingWeekdays,
+    required this.workingHoursPerDay,
+    required this.startTime,
+    required this.endTime,
+    required this.breakMinutes,
+    this.allowanceTransport = 0,
+    this.allowanceMeal = 0,
+    this.allowanceOther = 0,
+    this.bonus = 0,
+    this.overtimeMultiplierWeekday = 1.5,
+    this.overtimeMultiplierSaturday = 2.0,
+    this.overtimeMultiplierSunday = 2.0,
+    this.overtimeMultiplierHoliday = 3.0,
+    this.lateDeductionPerMinute = 0,
+    this.earlyLeaveDeductionPerMinute = 0,
+  });
+
+  double get totalAllowances => allowanceTransport + allowanceMeal + allowanceOther;
+
+  SalaryConfig copyWith({
+    double? monthlySalary,
+    SalaryType? salaryType,
+    int? workingDaysPerWeek,
+    List<int>? workingWeekdays,
+    int? workingHoursPerDay,
+    String? startTime,
+    String? endTime,
+    int? breakMinutes,
+    double? allowanceTransport,
+    double? allowanceMeal,
+    double? allowanceOther,
+    double? bonus,
+    double? overtimeMultiplierWeekday,
+    double? overtimeMultiplierSaturday,
+    double? overtimeMultiplierSunday,
+    double? overtimeMultiplierHoliday,
+    double? lateDeductionPerMinute,
+    double? earlyLeaveDeductionPerMinute,
+  }) {
+    return SalaryConfig(
+      monthlySalary: monthlySalary ?? this.monthlySalary,
+      salaryType: salaryType ?? this.salaryType,
+      workingDaysPerWeek: workingDaysPerWeek ?? this.workingDaysPerWeek,
+      workingWeekdays: workingWeekdays ?? this.workingWeekdays,
+      workingHoursPerDay: workingHoursPerDay ?? this.workingHoursPerDay,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      breakMinutes: breakMinutes ?? this.breakMinutes,
+      allowanceTransport: allowanceTransport ?? this.allowanceTransport,
+      allowanceMeal: allowanceMeal ?? this.allowanceMeal,
+      allowanceOther: allowanceOther ?? this.allowanceOther,
+      bonus: bonus ?? this.bonus,
+      overtimeMultiplierWeekday: overtimeMultiplierWeekday ?? this.overtimeMultiplierWeekday,
+      overtimeMultiplierSaturday: overtimeMultiplierSaturday ?? this.overtimeMultiplierSaturday,
+      overtimeMultiplierSunday: overtimeMultiplierSunday ?? this.overtimeMultiplierSunday,
+      overtimeMultiplierHoliday: overtimeMultiplierHoliday ?? this.overtimeMultiplierHoliday,
+      lateDeductionPerMinute: lateDeductionPerMinute ?? this.lateDeductionPerMinute,
+      earlyLeaveDeductionPerMinute: earlyLeaveDeductionPerMinute ?? this.earlyLeaveDeductionPerMinute,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'monthlySalary': monthlySalary,
+        'salaryType': salaryType.name,
+        'workingDaysPerWeek': workingDaysPerWeek,
+        'workingWeekdays': workingWeekdays,
+        'workingHoursPerDay': workingHoursPerDay,
+        'startTime': startTime,
+        'endTime': endTime,
+        'breakMinutes': breakMinutes,
+        'allowanceTransport': allowanceTransport,
+        'allowanceMeal': allowanceMeal,
+        'allowanceOther': allowanceOther,
+        'bonus': bonus,
+        'overtimeMultiplierWeekday': overtimeMultiplierWeekday,
+        'overtimeMultiplierSaturday': overtimeMultiplierSaturday,
+        'overtimeMultiplierSunday': overtimeMultiplierSunday,
+        'overtimeMultiplierHoliday': overtimeMultiplierHoliday,
+        'lateDeductionPerMinute': lateDeductionPerMinute,
+        'earlyLeaveDeductionPerMinute': earlyLeaveDeductionPerMinute,
+      };
+
+  factory SalaryConfig.fromJson(Map<String, dynamic> json) => SalaryConfig(
+        monthlySalary: (json['monthlySalary'] as num).toDouble(),
+        salaryType: SalaryType.values.firstWhere((e) => e.name == json['salaryType'], orElse: () => SalaryType.gross),
+        workingDaysPerWeek: (json['workingDaysPerWeek'] as num).toInt(),
+        workingWeekdays: (json['workingWeekdays'] as List<dynamic>).map((e) => (e as num).toInt()).toList(),
+        workingHoursPerDay: (json['workingHoursPerDay'] as num).toInt(),
+        startTime: json['startTime'] as String,
+        endTime: json['endTime'] as String,
+        breakMinutes: (json['breakMinutes'] as num).toInt(),
+        allowanceTransport: (json['allowanceTransport'] as num?)?.toDouble() ?? 0,
+        allowanceMeal: (json['allowanceMeal'] as num?)?.toDouble() ?? 0,
+        allowanceOther: (json['allowanceOther'] as num?)?.toDouble() ?? 0,
+        bonus: (json['bonus'] as num?)?.toDouble() ?? 0,
+        overtimeMultiplierWeekday: (json['overtimeMultiplierWeekday'] as num?)?.toDouble() ?? 1.5,
+        overtimeMultiplierSaturday: (json['overtimeMultiplierSaturday'] as num?)?.toDouble() ?? 2.0,
+        overtimeMultiplierSunday: (json['overtimeMultiplierSunday'] as num?)?.toDouble() ?? 2.0,
+        overtimeMultiplierHoliday: (json['overtimeMultiplierHoliday'] as num?)?.toDouble() ?? 3.0,
+        lateDeductionPerMinute: (json['lateDeductionPerMinute'] as num?)?.toDouble() ?? 0,
+        earlyLeaveDeductionPerMinute: (json['earlyLeaveDeductionPerMinute'] as num?)?.toDouble() ?? 0,
+      );
+
+  static const defaultConfig = SalaryConfig(
+    monthlySalary: 20000000,
+    salaryType: SalaryType.gross,
+    workingDaysPerWeek: 5,
+    workingWeekdays: [DateTime.monday, DateTime.tuesday, DateTime.wednesday, DateTime.thursday, DateTime.friday],
+    workingHoursPerDay: 8,
+    startTime: '08:30',
+    endTime: '17:30',
+    breakMinutes: 60,
+    allowanceTransport: 500000,
+    allowanceMeal: 1000000,
+    allowanceOther: 0,
+    bonus: 0,
+    lateDeductionPerMinute: 2000,
+    earlyLeaveDeductionPerMinute: 2000,
+  );
+}
