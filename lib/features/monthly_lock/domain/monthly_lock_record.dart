@@ -1,4 +1,6 @@
-﻿class MonthlyLockAuditEntry {
+﻿import '../../../core/l10n/app_strings.dart';
+
+class MonthlyLockAuditEntry {
   final String action; // LOCK / UNLOCK
   final DateTime at;
   final String? reason;
@@ -17,7 +19,7 @@
         action: json['action'] as String,
         at: DateTime.parse(json['at'] as String),
         reason: json['reason'] as String?,
-        actor: json['actor'] as String? ?? 'User',
+        actor: json['actor'] as String? ?? AppStrings.current.t('user'),
       );
 }
 

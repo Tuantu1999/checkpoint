@@ -3,7 +3,8 @@
 class Formatters {
   Formatters._();
 
-  static final _currency = NumberFormat.currency(locale: 'vi_VN', symbol: '₫', decimalDigits: 0);
+  static final _currency =
+      NumberFormat.currency(locale: 'vi_VN', symbol: '₫', decimalDigits: 0);
   static final _date = DateFormat('dd/MM/yyyy');
   static final _time = DateFormat('HH:mm');
   static final _dateTime = DateFormat('dd/MM/yyyy HH:mm');
@@ -38,5 +39,9 @@ class Formatters {
     final h = d.inHours;
     final m = d.inMinutes.remainder(60);
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  }
+
+  static String monthYearFormatter(DateTime date, String locale) {
+    return DateFormat('MMMM yyyy', locale).format(date);
   }
 }

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_tokens.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../location/domain/location_models.dart';
 
 class OfficeLocationScreen extends ConsumerStatefulWidget {
@@ -55,14 +54,15 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
     );
     await ref.read(settingsRepositoryProvider).saveOfficeConfig(config);
     ref.invalidate(officeConfigProvider);
-    if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Office location saved.'))); Navigator.pop(context); }
+    if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(l10nProvider).t('office_saved')))); Navigator.pop(context); }
   }
 
   @override
   Widget build(BuildContext context) {
     final officeAsync = ref.watch(officeConfigProvider);
+    final l10n = ref.watch(l10nProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Office location')),
+      appBar: AppBar(title: Text(l10n.t('office_location'))),
       body: officeAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
@@ -73,27 +73,27 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                Text('GPS is used only when you tap an attendance action. No continuous tracking.', style: Theme.of(context).textTheme.bodySmall),
+                Text(l10n.t('gps_tap_only'), style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 16),
-                TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Office name'), validator: (v)=> (v==null||v.trim().isEmpty)?'Required':null),
+                TextFormField(controller: _name, decoration: InputDecoration(labelText: l10n.t('office_name')), validator: (v)=> (v==null||v.trim().isEmpty)?l10n.t('required'):null),
                 const SizedBox(height: 12),
-                TextFormField(controller: _address, decoration: const InputDecoration(labelText: 'Address')),
+                TextFormField(controller: _address, decoration: InputDecoration(labelText: l10n.t('address'))),
                 const SizedBox(height: 12),
                 Row(children: [
-                  Expanded(child: TextFormField(controller: _lat, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Latitude'), validator: (v)=> double.tryParse(v??'')==null?'Invalid':null)),
+                  Expanded(child: TextFormField(controller: _lat, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l10n.t('latitude')), validator: (v)=> double.tryParse(v??'')==null?l10n.t('invalid'):null)),
                   const SizedBox(width: 12),
-                  Expanded(child: TextFormField(controller: _lng, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Longitude'), validator: (v)=> double.tryParse(v??'')==null?'Invalid':null)),
+                  Expanded(child: TextFormField(controller: _lng, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l10n.t('longitude')), validator: (v)=> double.tryParse(v??'')==null?l10n.t('invalid'):null)),
                 ]),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   value: _radiusPreset,
-                  decoration: const InputDecoration(labelText: 'Geofence radius'),
-                  items: const [
-                    DropdownMenuItem(value: '50', child: Text('50 m')),
-                    DropdownMenuItem(value: '100', child: Text('100 m')),
-                    DropdownMenuItem(value: '150', child: Text('150 m')),
-                    DropdownMenuItem(value: '200', child: Text('200 m')),
-                    DropdownMenuItem(value: 'custom', child: Text('Custom')),
+                  decoration: InputDecoration(labelText: l10n.t('geofence_radius')),
+                  items: [
+                    const DropdownMenuItem(value: '50', child: Text('50 m')),
+                    const DropdownMenuItem(value: '100', child: Text('100 m')),
+                    const DropdownMenuItem(value: '150', child: Text('150 m')),
+                    const DropdownMenuItem(value: '200', child: Text('200 m')),
+                    DropdownMenuItem(value: 'custom', child: Text(l10n.t('custom'))),
                   ],
                   onChanged: (v) {
                     setState(() {
@@ -103,11 +103,11 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
                   },
                 ),
                 const SizedBox(height: 12),
-                TextFormField(controller: _radius, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Geofence radius (meters)'), validator: (v)=> (_d(_radius) <= 0) ? 'Enter a valid radius' : null),
+                TextFormField(controller: _radius, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l10n.t('radius_m')), validator: (v)=> (_d(_radius) <= 0) ? l10n.t('enter_valid_radius') : null),
                 const SizedBox(height: 12),
-                TextFormField(controller: _accuracy, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'GPS accuracy threshold (meters)'), validator: (v)=> (_d(_accuracy) <= 0) ? 'Enter a valid threshold' : null),
+                TextFormField(controller: _accuracy, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l10n.t('gps_accuracy_threshold_m')), validator: (v)=> (_d(_accuracy) <= 0) ? l10n.t('enter_valid_threshold') : null),
                 const SizedBox(height: 20),
-                FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : const Text('Save')),
+                FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : Text(l10n.t('save'))),
               ],
             ),
           );

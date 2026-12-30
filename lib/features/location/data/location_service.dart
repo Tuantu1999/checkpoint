@@ -5,12 +5,3 @@ abstract class LocationService {
     required OfficeLocationConfig office,
   });
 }
-
-enum MockGpsMode {
-  insideGeofence,
-  outsideGeofence,
-  lowAccuracy,
-  permissionDenied,
-  gpsDisabled,
-  timeout
-}

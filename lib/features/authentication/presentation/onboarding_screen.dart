@@ -1,29 +1,31 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../app/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 
-class OnboardingScreen extends StatefulWidget {
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = PageController();
   int _index = 0;
-
-  final _pages = const [
-    (Icons.access_time_filled_rounded, 'Track attendance with confidence', 'Check in, check out, and manage Out/In breaks with a clear daily timeline.'),
-    (Icons.location_on_rounded, 'GPS verification on tap only', 'Location is captured only when you tap an attendance action. No continuous tracking.'),
-    (Icons.payments_rounded, 'Understand your salary', 'See monthly estimates, breakdowns, and simulate scenarios without changing real records.'),
-  ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = ref.watch(l10nProvider);
+    final pages = [
+      (Icons.access_time_filled_rounded, l10n.t('onboarding_title_1'), l10n.t('onboarding_desc_1')),
+      (Icons.location_on_rounded, l10n.t('onboarding_title_2'), l10n.t('onboarding_desc_2')),
+      (Icons.payments_rounded, l10n.t('onboarding_title_3'), l10n.t('onboarding_desc_3')),
+    ];
     return Scaffold(
       appBar: AppBar(
-        actions: [TextButton(onPressed: () => context.go('/login'), child: const Text('Skip'))],
+        actions: [TextButton(onPressed: () => context.go('/login'), child: Text(l10n.t('skip')))],
       ),
       body: SafeArea(
         child: Padding(
@@ -33,10 +35,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Expanded(
                 child: PageView.builder(
                   controller: _controller,
-                  itemCount: _pages.length,
+                  itemCount: pages.length,
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (context, i) {
-                    final p = _pages[i];
+                    final p = pages[i];
                     return Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -56,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(_pages.length, (i) => AnimatedContainer(
+                children: List.generate(pages.length, (i) => AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   width: _index == i ? 20 : 8, height: 8,
@@ -71,13 +73,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () {
-                    if (_index < _pages.length - 1) {
+                    if (_index < pages.length - 1) {
                       _controller.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
                     } else {
                       context.go('/login');
                     }
                   },
-                  child: Text(_index < _pages.length - 1 ? 'Next' : 'Get started'),
+                  child: Text(_index < pages.length - 1 ? l10n.t('next') : l10n.t('get_started')),
                 ),
               ),
             ],

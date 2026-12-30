@@ -1,5 +1,6 @@
 ﻿import '../../../core/constants/enums.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/app_strings.dart';
 import 'attendance_day_record.dart';
 
 class AttendanceStateMachine {
@@ -25,33 +26,37 @@ class AttendanceStateMachine {
 
   void validate(AttendanceDayRecord record, AttendanceEventType action) {
     final status = record.status;
+    final l10n = AppStrings.current;
 
     if (action == AttendanceEventType.checkIn && record.checkIn != null) {
-      throw const ValidationException('You have already checked in today.');
+      throw ValidationException(l10n.t('sm_already_checked_in'));
     }
     if (action == AttendanceEventType.out && status != AttendanceStatus.working) {
-      throw const ValidationException('You can only go Out while Working.');
+      throw ValidationException(l10n.t('sm_only_out_while_working'));
     }
     if (action == AttendanceEventType.inEvent && status != AttendanceStatus.out) {
-      throw const ValidationException('You can only check In when there is an open Out session.');
+      throw ValidationException(l10n.t('sm_only_in_when_out'));
     }
     if (action == AttendanceEventType.checkOut) {
       if (status == AttendanceStatus.notCheckedIn) {
-        throw const ValidationException('You must Check-in before Check-out.');
+        throw ValidationException(l10n.t('sm_must_checkin_before_checkout'));
       }
       if (status == AttendanceStatus.out || record.hasOpenOut) {
-        throw const ValidationException('Please check In before Checking out.');
+        throw ValidationException(l10n.t('sm_checkin_before_checkout'));
       }
       if (status == AttendanceStatus.checkedOut) {
-        throw const ValidationException('You have already checked out today.');
+        throw ValidationException(l10n.t('sm_already_checked_out'));
       }
     }
     if (status == AttendanceStatus.checkedOut) {
-      throw const ValidationException('Attendance is already completed for today.');
+      throw ValidationException(l10n.t('sm_already_completed'));
     }
 
     if (!canPerform(status, action)) {
-      throw ValidationException('Action ${action.label} is not allowed in status ${status.label}.');
+      throw ValidationException(l10n.tf('sm_action_not_allowed', {
+        'action': l10n.eventLabel(action.name),
+        'status': l10n.statusLabel(status.name),
+      }));
     }
   }
 

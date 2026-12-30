@@ -1,21 +1,12 @@
-﻿enum AttendanceStatus {
+﻿import '../l10n/app_strings.dart';
+
+enum AttendanceStatus {
   notCheckedIn,
   working,
   out,
   checkedOut;
 
-  String get label {
-    switch (this) {
-      case AttendanceStatus.notCheckedIn:
-        return 'Not Checked In';
-      case AttendanceStatus.working:
-        return 'Working';
-      case AttendanceStatus.out:
-        return 'Out';
-      case AttendanceStatus.checkedOut:
-        return 'Checked Out';
-    }
-  }
+  String get label => AppStrings.current.statusLabel(name);
 }
 
 enum AttendanceEventType {
@@ -24,18 +15,7 @@ enum AttendanceEventType {
   inEvent,
   checkOut;
 
-  String get label {
-    switch (this) {
-      case AttendanceEventType.checkIn:
-        return 'Check-in';
-      case AttendanceEventType.out:
-        return 'Out';
-      case AttendanceEventType.inEvent:
-        return 'In';
-      case AttendanceEventType.checkOut:
-        return 'Check-out';
-    }
-  }
+  String get label => AppStrings.current.eventLabel(name);
 
   String get apiValue {
     switch (this) {
@@ -61,26 +41,7 @@ enum GpsVerificationStatus {
   gpsDisabled,
   timeout;
 
-  String get label {
-    switch (this) {
-      case GpsVerificationStatus.verified:
-        return 'Verified';
-      case GpsVerificationStatus.outsideGeofence:
-        return 'Outside Geofence';
-      case GpsVerificationStatus.lowAccuracy:
-        return 'Low Accuracy';
-      case GpsVerificationStatus.permissionDenied:
-        return 'Permission Denied';
-      case GpsVerificationStatus.manualOverride:
-        return 'Manual Override';
-      case GpsVerificationStatus.unverified:
-        return 'Unverified';
-      case GpsVerificationStatus.gpsDisabled:
-        return 'GPS Disabled';
-      case GpsVerificationStatus.timeout:
-        return 'Timeout';
-    }
-  }
+  String get label => AppStrings.current.gpsLabel(name);
 
   bool get isOk => this == GpsVerificationStatus.verified || this == GpsVerificationStatus.manualOverride;
 }
@@ -92,20 +53,7 @@ enum LeaveType {
   unpaidFull,
   unpaidHalf;
 
-  String get label {
-    switch (this) {
-      case LeaveType.paidFull:
-        return 'Paid Leave (Full Day)';
-      case LeaveType.paidHalfMorning:
-        return 'Paid Leave (Half - Morning)';
-      case LeaveType.paidHalfAfternoon:
-        return 'Paid Leave (Half - Afternoon)';
-      case LeaveType.unpaidFull:
-        return 'Unpaid Leave (Full Day)';
-      case LeaveType.unpaidHalf:
-        return 'Unpaid Leave (Half Day)';
-    }
-  }
+  String get label => AppStrings.current.leaveLabel(name);
 
   bool get isPaid =>
       this == LeaveType.paidFull ||
@@ -121,5 +69,16 @@ enum LeaveType {
 }
 
 enum SalaryType { gross, net }
+
+enum MockGpsMode {
+  insideGeofence,
+  outsideGeofence,
+  lowAccuracy,
+  permissionDenied,
+  gpsDisabled,
+  timeout;
+
+  String get label => AppStrings.current.mockGpsLabel(name);
+}
 
 enum LockStatus { open, locked }

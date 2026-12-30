@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/constants/enums.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/monthly_note_card.dart';
 import '../../attendance/domain/attendance_day_record.dart';
 import '../../leave/domain/leave_record.dart';
 
@@ -61,7 +63,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 const SizedBox(height: 8),
                 monthDaysAsync.when(
                   loading: () => const Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
-                  error: (e, _) => Text('Error: $e'),
+                  error: (e, _) => Text('${l10n.t('error')}: $e'),
                   data: (days) {
                     final leaves = leavesAsync.valueOrNull ?? <LeaveRecord>[];
                     return _buildGrid(context, days, leaves);
@@ -74,8 +76,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           _legend(context),
           const SizedBox(height: AppSpacing.lg),
           SectionCard(
-            title: 'Monthly note',
-            child: Text('Tap a day to view details, add leave, or submit an attendance correction.', style: Theme.of(context).textTheme.bodySmall),
+            title: l10n.t('monthly_note'),
+            subtitle: l10n.t('tap_day_hint'),
+            child: MonthlyNoteCard(month: _month),
           ),
         ],
       ),
@@ -83,7 +86,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   Widget _weekdayHeader(BuildContext context) {
-    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final l10n = ref.read(l10nProvider);
+    final labels = List.generate(7, (i) => l10n.weekdayShort(i + 1));
     return Row(children: labels.map((l) => Expanded(child: Center(child: Text(l, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600))))).toList());
   }
 
@@ -115,7 +119,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             decoration: BoxDecoration(
               color: style.bg,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: isToday ? Theme.of(context).colorScheme.primary : style.border, width: isToday ? 1.5 : 1),
+              border: Border.all(color: isToday ? Theme.of(context).colorScheme.primary : style.border, width: isToday ? 2 : 1.5),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -138,32 +142,37 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final isFuture = date.isAfter(DateTime(today.year, today.month, today.day));
     final isWeekend = date.weekday == DateTime.saturday || date.weekday == DateTime.sunday;
 
+    // High-contrast, clearly distinct palette for every status.
+    const paid = _DayStyle(bg: Color(0xFFB9F6CA), border: Color(0xFF00C853), fg: Color(0xFF1B5E20));
+    const paidHalf = _DayStyle(bg: Color(0xFFA7FFEB), border: Color(0xFF00BFA5), fg: Color(0xFF004D40), label: '1/2');
+    const unpaid = _DayStyle(bg: Color(0xFFFFE0B2), border: Color(0xFFFF9800), fg: Color(0xFFE65100));
+    const unpaidHalf = _DayStyle(bg: Color(0xFFFFE0B2), border: Color(0xFFFF9800), fg: Color(0xFFE65100), label: '1/2');
+    const inProgress = _DayStyle(bg: Color(0xFFBBDEFB), border: Color(0xFF2979FF), fg: Color(0xFF0D47A1));
+    const missing = _DayStyle(bg: Color(0xFFFFCDD2), border: Color(0xFFD50000), fg: Color(0xFFB71C1C), label: '!');
+    const missingNoLabel = _DayStyle(bg: Color(0xFFFFCDD2), border: Color(0xFFD50000), fg: Color(0xFFB71C1C));
+    const futureOrWeekend = _DayStyle(bg: Color(0xFFF5F5F5), border: Color(0xFFBDBDBD), fg: Color(0xFF757575));
+
     if (leave != null) {
-      if (leave.type == LeaveType.paidFull) {
-        return const _DayStyle(bg: Color(0xFFEAF7EE), border: Color(0xFFB7E1C2), fg: AppColors.success);
-      }
-      if (leave.type.isHalfDay && leave.type.isPaid) {
-        return const _DayStyle(bg: Color(0xFFEAF7EE), border: Color(0xFFB7E1C2), fg: AppColors.success, label: '1/2');
-      }
-      // unpaid
-      return _DayStyle(bg: const Color(0xFFF3F4F6), border: const Color(0xFFD1D5DB), fg: AppColors.textSecondary, label: leave.type.isHalfDay ? '1/2' : null);
+      if (leave.type == LeaveType.paidFull) return paid;
+      if (leave.type.isHalfDay && leave.type.isPaid) return paidHalf;
+      return leave.type.isHalfDay ? unpaidHalf : unpaid;
     }
 
     if (record.checkIn != null && record.checkOut != null) {
-      return const _DayStyle(bg: Color(0xFFEAF7EE), border: Color(0xFFB7E1C2), fg: AppColors.success);
+      return paid;
     }
     if (record.checkIn != null && record.checkOut == null) {
       // in progress or missing checkout (past)
       if (!isFuture && !isWeekend && !(date.year == today.year && date.month == today.month && date.day == today.day)) {
-        return const _DayStyle(bg: Color(0xFFFEECEC), border: Color(0xFFF5C2C2), fg: AppColors.danger, label: '!');
+        return missing;
       }
-      return const _DayStyle(bg: Color(0xFFEFF6FF), border: Color(0xFFBFDBFE), fg: AppColors.primary);
+      return inProgress;
     }
     if (isFuture || isWeekend) {
-      return const _DayStyle(bg: Colors.transparent, border: Color(0xFFE5E7EB), fg: AppColors.textSecondary);
+      return futureOrWeekend;
     }
     // past working day, no attendance, no leave
-    return const _DayStyle(bg: Color(0xFFFEECEC), border: Color(0xFFF5C2C2), fg: AppColors.danger);
+    return missingNoLabel;
   }
 
   void _showDayDetail(DateTime date, AttendanceDayRecord record, LeaveRecord? leave) {
@@ -194,16 +203,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget _legend(BuildContext context) {
     Widget item(Color color, String label, {String? marker}) {
       return Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 14, height: 14, decoration: BoxDecoration(color: color.withOpacity(0.2), border: Border.all(color: color), borderRadius: BorderRadius.circular(4))),
+        Container(width: 14, height: 14, decoration: BoxDecoration(color: color.withOpacity(0.35), border: Border.all(color: color, width: 1.5), borderRadius: BorderRadius.circular(4))),
         const SizedBox(width: 6),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
       ]);
     }
+    final l10n = ref.read(l10nProvider);
     return Wrap(spacing: 16, runSpacing: 8, children: [
-      item(AppColors.success, 'Completed / Paid leave'),
-      item(AppColors.textSecondary, 'Unpaid leave'),
-      item(AppColors.danger, 'Missing / incomplete'),
-      item(AppColors.primary, 'In progress'),
+      item(const Color(0xFF00C853), l10n.t('legend_completed_paid')),
+      item(const Color(0xFFFF9800), l10n.t('legend_unpaid')),
+      item(const Color(0xFFD50000), l10n.t('legend_missing')),
+      item(const Color(0xFF2979FF), l10n.t('legend_in_progress')),
     ]);
   }
 }
@@ -235,7 +245,7 @@ class _DayDetailSheet extends ConsumerWidget {
       children: [
         Text(Formatters.date(date), style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),
-        Text(_weekdayName(date.weekday), style: theme.textTheme.bodySmall),
+        Text(_weekdayName(l10n, date.weekday), style: theme.textTheme.bodySmall),
         const SizedBox(height: 16),
         if (leave != null)
           Container(
@@ -244,7 +254,7 @@ class _DayDetailSheet extends ConsumerWidget {
             child: Row(children: [
               Icon(Icons.event_note_outlined, color: leave!.type.isPaid ? AppColors.success : AppColors.textSecondary),
               const SizedBox(width: 8),
-              Expanded(child: Text(leave!.type.label, style: theme.textTheme.bodyMedium)),
+              Expanded(child: Text(l10n.leaveLabel(leave!.type.name), style: theme.textTheme.bodyMedium)),
               IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async { await _confirmAndDeleteLeave(context, ref); }),
             ]),
           ),
@@ -266,8 +276,8 @@ class _DayDetailSheet extends ConsumerWidget {
             _row(context, l10n.t('total_working'), Formatters.hm(record.totalWorkingDuration)),
             _row(context, l10n.t('total_out'), Formatters.hm(record.totalOutDuration)),
             _row(context, l10n.t('out_sessions'), '${record.outSessions.length}'),
-            _row(context, l10n.t('gps_last'), events.isEmpty ? '--' : events.last.gpsStatus.label),
-            _row(context, l10n.t('leave'), leave?.type.label ?? l10n.t('none')),
+            _row(context, l10n.t('gps_last'), events.isEmpty ? '--' : l10n.gpsLabel(events.last.gpsStatus.name)),
+            _row(context, l10n.t('leave'), leave == null ? l10n.t('none') : l10n.leaveLabel(leave!.type.name)),
           ]),
         ),
         const SizedBox(height: 16),
@@ -298,13 +308,13 @@ class _DayDetailSheet extends ConsumerWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text(event.type.label, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+              Text(ref.read(l10nProvider).eventLabel(event.type.name), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
               const Spacer(),
               Text(Formatters.time(event.timestamp), style: theme.textTheme.bodySmall),
             ]),
             const SizedBox(height: 2),
-            Text('GPS: ${event.gpsStatus.label}${event.distanceToOfficeMeters != null ? ' • ${event.distanceToOfficeMeters!.toStringAsFixed(0)}m' : ''}', style: theme.textTheme.bodySmall),
-            if (event.manualOverrideReason != null) Text('Reason: ${event.manualOverrideReason}', style: theme.textTheme.bodySmall),
+            Text('GPS: ${ref.read(l10nProvider).gpsLabel(event.gpsStatus.name)}${event.distanceToOfficeMeters != null ? ' • ${event.distanceToOfficeMeters!.toStringAsFixed(0)}m' : ''}', style: theme.textTheme.bodySmall),
+            if (event.manualOverrideReason != null) Text('${ref.read(l10nProvider).t('reason')}: ${event.manualOverrideReason}', style: theme.textTheme.bodySmall),
           ]),
         ),
         if (event.type == AttendanceEventType.checkIn || event.type == AttendanceEventType.checkOut)
@@ -337,26 +347,27 @@ class _DayDetailSheet extends ConsumerWidget {
       };
 
   Future<void> _addLeave(BuildContext context, WidgetRef ref) async {
+    final l10n = ref.read(l10nProvider);
     LeaveType selected = LeaveType.paidFull;
     final reasonCtrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(builder: (context, setS) {
         return AlertDialog(
-          title: const Text('Add leave'),
+          title: Text(l10n.t('add_leave')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<LeaveType>(
               value: selected,
-              decoration: const InputDecoration(labelText: 'Leave type'),
-              items: LeaveType.values.map((t) => DropdownMenuItem(value: t, child: Text(t.label, style: const TextStyle(fontSize: 13)))).toList(),
+              decoration: InputDecoration(labelText: l10n.t('leave_type')),
+              items: LeaveType.values.map((t) => DropdownMenuItem(value: t, child: Text(l10n.leaveLabel(t.name), style: const TextStyle(fontSize: 13)))).toList(),
               onChanged: (v) => setS(() => selected = v ?? selected),
             ),
             const SizedBox(height: 12),
-            TextField(controller: reasonCtrl, decoration: const InputDecoration(labelText: 'Reason (optional)')),
+            TextField(controller: reasonCtrl, decoration: InputDecoration(labelText: l10n.t('reason_optional'))),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.t('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.t('save'))),
           ],
         );
       }),
@@ -381,8 +392,8 @@ class _DayDetailSheet extends ConsumerWidget {
           DropdownButtonFormField<AttendanceEventType>(
             value: type,
             decoration: InputDecoration(labelText: l10n.t('event_type')),
-            items: const [AttendanceEventType.checkIn, AttendanceEventType.checkOut]
-                .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
+            items: [AttendanceEventType.checkIn, AttendanceEventType.checkOut]
+                .map((t) => DropdownMenuItem(value: t, child: Text(l10n.eventLabel(t.name))))
                 .toList(),
             onChanged: (v) => setS(() => type = v ?? type),
           ),
@@ -484,14 +495,15 @@ class _DayDetailSheet extends ConsumerWidget {
   }
 
   Future<void> _confirmAndDeleteLeave(BuildContext context, WidgetRef ref) async {
+    final l10n = ref.read(l10nProvider);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove leave?'),
-        content: const Text('This will remove the leave record for this day.'),
+        title: Text(l10n.t('remove_leave_title')),
+        content: Text(l10n.t('remove_leave_body')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.t('remove'))),
         ],
       ),
     );
@@ -501,6 +513,6 @@ class _DayDetailSheet extends ConsumerWidget {
     if (context.mounted) Navigator.pop(context);
   }
 
-  String _weekdayName(int weekday) => const ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][weekday - 1];
+  String _weekdayName(AppStrings l10n, int weekday) => l10n.weekdayLong(weekday);
 }
 

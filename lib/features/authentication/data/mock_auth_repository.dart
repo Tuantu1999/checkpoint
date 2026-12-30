@@ -2,6 +2,7 @@
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/services/local_store.dart';
 import '../domain/app_user.dart';
 import 'auth_repository.dart';
@@ -10,13 +11,16 @@ class MockAuthRepository implements AuthRepository {
   final LocalStore store;
   MockAuthRepository(this.store);
 
-  static const _demoUser = AppUser(
-    id: 'u_demo_1',
-    name: 'Alex Nguyen',
-    email: AppConstants.demoEmail,
-    jobTitle: 'Mobile Engineer',
-    department: 'Product Engineering',
-  );
+  AppUser get _demoUser {
+    final l10n = AppStrings.current;
+    return AppUser(
+      id: 'u_demo_1',
+      name: 'Alex Nguyen',
+      email: AppConstants.demoEmail,
+      jobTitle: l10n.t('demo_job_title'),
+      department: l10n.t('demo_department'),
+    );
+  }
 
   @override
   Future<AppUser?> getCurrentUser() async {
@@ -44,7 +48,7 @@ class MockAuthRepository implements AuthRepository {
       await _persist(user);
       return user;
     }
-    throw const ValidationException('Invalid email or password.');
+    throw ValidationException(AppStrings.current.t('auth_invalid_credentials'));
   }
 
   @override
@@ -52,7 +56,7 @@ class MockAuthRepository implements AuthRepository {
     await Future<void>.delayed(const Duration(milliseconds: 600));
     final normalized = email.trim().toLowerCase();
     if (normalized == AppConstants.demoEmail) {
-      throw const ValidationException('This demo account already exists. Please sign in.');
+      throw ValidationException(AppStrings.current.t('auth_account_exists'));
     }
     final user = AppUser(id: 'u_${DateTime.now().millisecondsSinceEpoch}', name: name.trim(), email: normalized);
     await store.writeJson('registered_user', {
@@ -69,7 +73,7 @@ class MockAuthRepository implements AuthRepository {
   Future<void> sendPasswordReset(String email) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     if (email.trim().isEmpty) {
-      throw const ValidationException('Email is required.');
+      throw ValidationException(AppStrings.current.t('email_required'));
     }
     // Mock: no-op success.
   }

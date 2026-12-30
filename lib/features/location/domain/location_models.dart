@@ -1,4 +1,5 @@
 ﻿import '../../../core/constants/enums.dart';
+import '../../../core/l10n/app_strings.dart';
 
 class GeoPoint {
   final double latitude;
@@ -87,7 +88,7 @@ class OfficeLocationConfig {
       };
 
   factory OfficeLocationConfig.fromJson(Map<String, dynamic> json) => OfficeLocationConfig(
-        name: json['name'] as String? ?? 'Office',
+        name: json['name'] as String? ?? AppStrings.current.t('office'),
         address: json['address'] as String? ?? '',
         latitude: (json['latitude'] as num).toDouble(),
         longitude: (json['longitude'] as num).toDouble(),

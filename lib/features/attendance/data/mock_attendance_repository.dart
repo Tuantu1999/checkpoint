@@ -3,6 +3,7 @@
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/enums.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/services/local_store.dart';
 import '../../location/domain/location_models.dart';
 import '../domain/attendance_day_record.dart';
@@ -112,7 +113,7 @@ class MockAttendanceRepository implements AttendanceRepository {
       timestamp: timestamp,
       gpsStatus: GpsVerificationStatus.manualOverride,
       manualOverrideReason: reason,
-      note: 'Manual correction',
+      note: AppStrings.current.t('repo_manual_correction'),
     );
     final updated = AttendanceDayRecord(
       date: DateTime(date.year, date.month, date.day),
@@ -132,12 +133,13 @@ class MockAttendanceRepository implements AttendanceRepository {
     final all = await _loadAll();
     final k = _key(date);
     final existing = await getDay(date);
+    final l10n = AppStrings.current;
     final idx = existing.events.indexWhere((e) => e.id == eventId);
-    if (idx < 0) throw const NotFoundException('Attendance event not found.');
+    if (idx < 0) throw NotFoundException(l10n.t('repo_event_not_found'));
     final original = existing.events[idx];
     // Only check-in/check-out can be edited (Out/In remain as-is).
     if (original.type != AttendanceEventType.checkIn && original.type != AttendanceEventType.checkOut) {
-      throw const ValidationException('Only Check-in and Check-out events can be edited.');
+      throw ValidationException(l10n.t('repo_only_checkin_checkout_editable'));
     }
     final updatedEvent = AttendanceEvent(
       id: original.id,
@@ -146,7 +148,7 @@ class MockAttendanceRepository implements AttendanceRepository {
       location: original.location,
       distanceToOfficeMeters: original.distanceToOfficeMeters,
       gpsStatus: original.gpsStatus,
-      note: original.note ?? 'Edited',
+      note: original.note ?? l10n.t('repo_edited'),
       manualOverrideReason: reason,
     );
     final events = [...existing.events]..[idx] = updatedEvent;
@@ -162,7 +164,7 @@ class MockAttendanceRepository implements AttendanceRepository {
     final existing = await getDay(date);
     final remaining = existing.events.where((e) => e.id != eventId).toList();
     if (remaining.length == existing.events.length) {
-      throw const NotFoundException('Attendance event not found.');
+      throw NotFoundException(AppStrings.current.t('repo_event_not_found'));
     }
     final updated = AttendanceDayRecord(date: DateTime(date.year, date.month, date.day), events: remaining);
     all[k] = updated.toJson();

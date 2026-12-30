@@ -3,6 +3,7 @@
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/constants/enums.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/utils/geo_utils.dart';
 import '../domain/location_models.dart';
 import 'location_service.dart';
@@ -12,12 +13,13 @@ class GeolocatorLocationService implements LocationService {
 
   @override
   Future<GpsCaptureResult> captureCurrentLocation({required OfficeLocationConfig office}) async {
+    final l10n = AppStrings.current;
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        return const GpsCaptureResult(
+        return GpsCaptureResult(
           status: GpsVerificationStatus.gpsDisabled,
-          message: 'Device location is turned off. Please enable GPS and try again.',
+          message: l10n.t('gps_msg_location_off'),
         );
       }
 
@@ -27,15 +29,15 @@ class GeolocatorLocationService implements LocationService {
       }
 
       if (permission == LocationPermission.denied) {
-        return const GpsCaptureResult(
+        return GpsCaptureResult(
           status: GpsVerificationStatus.permissionDenied,
-          message: 'Location permission was denied. Allow location access to verify attendance.',
+          message: l10n.t('gps_msg_permission_denied'),
         );
       }
       if (permission == LocationPermission.deniedForever) {
-        return const GpsCaptureResult(
+        return GpsCaptureResult(
           status: GpsVerificationStatus.permissionDenied,
-          message: 'Location permission is permanently denied. Open app settings to enable it.',
+          message: l10n.t('gps_msg_permission_denied_forever'),
         );
       }
 
@@ -62,7 +64,7 @@ class GeolocatorLocationService implements LocationService {
           status: GpsVerificationStatus.lowAccuracy,
           point: point,
           distanceToOfficeMeters: distance,
-          message: 'GPS accuracy is low (${accuracy.toStringAsFixed(0)}m). Move to an open area and retry.',
+          message: l10n.tf('gps_msg_low_accuracy', {'accuracy': accuracy.toStringAsFixed(0)}),
         );
       }
       if (distance > office.geofenceRadiusMeters) {
@@ -70,7 +72,7 @@ class GeolocatorLocationService implements LocationService {
           status: GpsVerificationStatus.outsideGeofence,
           point: point,
           distanceToOfficeMeters: distance,
-          message: 'You appear to be outside the office geofence (${distance.toStringAsFixed(0)}m away).',
+          message: l10n.tf('gps_msg_outside_geofence', {'distance': distance.toStringAsFixed(0)}),
         );
       }
 
@@ -78,27 +80,27 @@ class GeolocatorLocationService implements LocationService {
         status: GpsVerificationStatus.verified,
         point: point,
         distanceToOfficeMeters: distance,
-        message: 'Location verified.',
+        message: l10n.t('gps_msg_verified'),
       );
     } on TimeoutException {
-      return const GpsCaptureResult(
+      return GpsCaptureResult(
         status: GpsVerificationStatus.timeout,
-        message: 'Could not get your location in time. Please try again.',
+        message: l10n.t('gps_msg_timeout'),
       );
     } on LocationServiceDisabledException {
-      return const GpsCaptureResult(
+      return GpsCaptureResult(
         status: GpsVerificationStatus.gpsDisabled,
-        message: 'Device location is turned off. Please enable GPS and try again.',
+        message: l10n.t('gps_msg_location_off'),
       );
     } on PermissionDeniedException {
-      return const GpsCaptureResult(
+      return GpsCaptureResult(
         status: GpsVerificationStatus.permissionDenied,
-        message: 'Location permission was denied.',
+        message: l10n.t('gps_msg_permission_denied_short'),
       );
     } catch (e) {
       return GpsCaptureResult(
         status: GpsVerificationStatus.unverified,
-        message: 'Failed to capture location: $e',
+        message: l10n.tf('gps_msg_failed', {'error': '$e'}),
       );
     }
   }

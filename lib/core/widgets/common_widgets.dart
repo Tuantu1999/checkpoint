@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import '../../app/theme/app_tokens.dart';
+import '../l10n/app_strings.dart';
 
 class SectionCard extends StatelessWidget {
   final String? title;
@@ -170,7 +171,7 @@ class AsyncSnapshotLike<T> {
               const Icon(Icons.error_outline, color: AppColors.danger),
               const SizedBox(height: 8),
               Text('$error', textAlign: TextAlign.center),
-              if (onRetry != null) ...[const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: const Text('Retry'))],
+              if (onRetry != null) ...[const SizedBox(height: 12), OutlinedButton(onPressed: onRetry, child: Text(AppStrings.current.t('retry')))],
             ],
           ),
         ),

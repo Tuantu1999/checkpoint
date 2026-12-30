@@ -38,4 +38,5 @@
   static const String keyMonthlyLocks = 'monthly_locks';
   static const String keyNotificationPrefs = 'notification_prefs';
   static const String keyActiveOut = 'active_out_session';
+  static const String keyMonthlyNotes = 'monthly_notes';
 }

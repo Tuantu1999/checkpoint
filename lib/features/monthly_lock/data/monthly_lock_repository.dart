@@ -1,4 +1,5 @@
 ﻿import '../../../core/constants/app_constants.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/services/local_store.dart';
 import '../domain/monthly_lock_record.dart';
 
@@ -51,7 +52,7 @@ class MockMonthlyLockRepository implements MonthlyLockRepository {
       snapshot: snapshot,
       audit: [
         ...current.audit,
-        MonthlyLockAuditEntry(action: 'LOCK', at: DateTime.now(), actor: actor, reason: 'Monthly review confirmed'),
+        MonthlyLockAuditEntry(action: 'LOCK', at: DateTime.now(), actor: actor, reason: AppStrings.current.t('lock_reason_confirmed')),
       ],
     );
     all[_key(year, month)] = next.toJson();

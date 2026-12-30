@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/money_input.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../salary/domain/salary_breakdown.dart';
 import '../../salary/domain/salary_config.dart';
@@ -44,6 +45,7 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
   }
 
   double _d(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
+  double _money(TextEditingController c) => ThousandsSeparatorFormatter.parse(c.text);
   int _i(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
 
   Future<void> _loadScenarios() async {
@@ -63,9 +65,9 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
       _unpaidLeave.text = b.unpaidLeaveDays.toString();
       _lateMinutes.text = b.lateMinutes.toString();
       _earlyMinutes.text = b.earlyLeaveMinutes.toString();
-      _allowances.text = b.allowances.toStringAsFixed(0);
-      _bonus.text = b.bonus.toStringAsFixed(0);
-      _otherDeductions.text = b.otherDeductions.toStringAsFixed(0);
+      _allowances.text = ThousandsSeparatorFormatter.format(b.allowances.toStringAsFixed(0));
+      _bonus.text = ThousandsSeparatorFormatter.format(b.bonus.toStringAsFixed(0));
+      _otherDeductions.text = ThousandsSeparatorFormatter.format(b.otherDeductions.toStringAsFixed(0));
       _baseline = b;
       _result = null;
     });
@@ -86,9 +88,9 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
       saturdayOvertimeHours: _d(_otSat),
       sundayOvertimeHours: _d(_otSun),
       holidayOvertimeHours: _d(_otHoliday),
-      allowances: _d(_allowances),
-      bonus: _d(_bonus),
-      otherDeductions: _d(_otherDeductions),
+      allowances: _money(_allowances),
+      bonus: _money(_bonus),
+      otherDeductions: _money(_otherDeductions),
     );
     setState(() => _result = result);
   }
@@ -108,9 +110,9 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
       saturdayOvertimeHours: _d(_otSat),
       sundayOvertimeHours: _d(_otSun),
       holidayOvertimeHours: _d(_otHoliday),
-      allowances: _d(_allowances),
-      bonus: _d(_bonus),
-      otherDeductions: _d(_otherDeductions),
+      allowances: _money(_allowances),
+      bonus: _money(_bonus),
+      otherDeductions: _money(_otherDeductions),
     );
   }
 
@@ -124,30 +126,33 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
     _otSat.text = s.saturdayOvertimeHours.toString();
     _otSun.text = s.sundayOvertimeHours.toString();
     _otHoliday.text = s.holidayOvertimeHours.toString();
-    _allowances.text = s.allowances.toStringAsFixed(0);
-    _bonus.text = s.bonus.toStringAsFixed(0);
-    _otherDeductions.text = s.otherDeductions.toStringAsFixed(0);
+    _allowances.text = ThousandsSeparatorFormatter.format(s.allowances.toStringAsFixed(0));
+    _bonus.text = ThousandsSeparatorFormatter.format(s.bonus.toStringAsFixed(0));
+    _otherDeductions.text = ThousandsSeparatorFormatter.format(s.otherDeductions.toStringAsFixed(0));
     setState(() {});
   }
 
   Future<void> _saveScenario() async {
-    final nameCtrl = TextEditingController(text: 'Scenario ${_scenarios.length + 1}');
+    final l10n = ref.read(l10nProvider);
+    final defaultName = '${l10n.t('scenario')} ${_scenarios.length + 1}';
+    final nameCtrl = TextEditingController(text: defaultName);
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Save scenario'),
-      content: TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Scenario name')),
-      actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: const Text('Cancel')), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: const Text('Save'))],
+      title: Text(l10n.t('save_scenario')),
+      content: TextField(controller: nameCtrl, decoration: InputDecoration(labelText: l10n.t('scenario_name'))),
+      actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: Text(l10n.t('cancel'))), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: Text(l10n.t('save')))],
     ));
     if (ok != true) return;
-    await ref.read(salaryScenarioRepositoryProvider).save(_currentAsScenario(nameCtrl.text.trim().isEmpty ? 'Scenario' : nameCtrl.text.trim()));
+    await ref.read(salaryScenarioRepositoryProvider).save(_currentAsScenario(nameCtrl.text.trim().isEmpty ? l10n.t('scenario') : nameCtrl.text.trim()));
     await _loadScenarios();
   }
 
   Future<void> _renameScenario(SalaryScenario s) async {
+    final l10n = ref.read(l10nProvider);
     final ctrl = TextEditingController(text: s.name);
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Rename scenario'),
-      content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Name')),
-      actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: const Text('Cancel')), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: const Text('Rename'))],
+      title: Text(l10n.t('rename_scenario')),
+      content: TextField(controller: ctrl, decoration: InputDecoration(labelText: l10n.t('name'))),
+      actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: Text(l10n.t('cancel'))), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: Text(l10n.t('rename')))],
     ));
     if (ok != true) return;
     await ref.read(salaryScenarioRepositoryProvider).save(s.copyWith(name: ctrl.text.trim()));
@@ -155,10 +160,11 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
   }
 
   Future<void> _deleteScenario(SalaryScenario s) async {
+    final l10n = ref.read(l10nProvider);
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Delete scenario?'),
-      content: Text('Delete "${s.name}"?'),
-      actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: const Text('Cancel')), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: const Text('Delete'))],
+      title: Text(l10n.t('delete_scenario')),
+      content: Text(l10n.tf('delete_scenario_body', {'name': s.name})),
+      actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: Text(l10n.t('cancel'))), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: Text(l10n.t('delete')))],
     ));
     if (ok != true) return;
     await ref.read(salaryScenarioRepositoryProvider).delete(s.id);
@@ -166,7 +172,7 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
   }
 
   Future<void> _duplicateScenario(SalaryScenario s) async {
-    final copy = s.copyWith(id: 'sc_${DateTime.now().microsecondsSinceEpoch}', name: '${s.name} (copy)', createdAt: DateTime.now());
+    final copy = s.copyWith(id: 'sc_${DateTime.now().microsecondsSinceEpoch}', name: '${s.name} (${ref.read(l10nProvider).t('copy')})', createdAt: DateTime.now());
     await ref.read(salaryScenarioRepositoryProvider).save(copy);
     await _loadScenarios();
   }
@@ -189,12 +195,13 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final configAsync = ref.watch(salaryConfigProvider);
+    final configAsync = ref.watch(salaryConfigProvider(DateTime(DateTime.now().year, DateTime.now().month)));
     if (!_loadedScenarios) _loadScenarios();
+    final l10n = ref.watch(l10nProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Salary simulator'), actions: [
-        IconButton(onPressed: _reset, icon: const Icon(Icons.restart_alt), tooltip: 'Reset'),
+      appBar: AppBar(title: Text(l10n.t('salary_simulator')), actions: [
+        IconButton(onPressed: _reset, icon: const Icon(Icons.restart_alt), tooltip: l10n.t('reset')),
       ]),
       body: configAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -203,34 +210,34 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             SectionCard(
-              title: 'What-if simulation',
-              subtitle: 'This simulation does not modify actual attendance or salary records.',
+              title: l10n.t('what_if_simulation'),
+              subtitle: l10n.t('what_if_sub'),
               child: Column(children: [
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  OutlinedButton.icon(onPressed: () => _prefillFromActual(config), icon: const Icon(Icons.download_outlined), label: const Text('Load actual baseline')),
+                  OutlinedButton.icon(onPressed: () => _prefillFromActual(config), icon: const Icon(Icons.download_outlined), label: Text(l10n.t('load_actual_baseline'))),
                 ]),
               ]),
             ),
             const SizedBox(height: AppSpacing.lg),
-            SectionCard(title: 'Inputs', child: Column(children: [
-              _field(_workingDays, 'Working days (actual)'),
-              _field(_paidLeave, 'Paid leave days'),
-              _field(_unpaidLeave, 'Unpaid leave days'),
-              _field(_lateMinutes, 'Late minutes'),
-              _field(_earlyMinutes, 'Early departure minutes'),
-              _field(_otWeekday, 'Weekday overtime (hours)'),
-              _field(_otSat, 'Saturday overtime (hours)'),
-              _field(_otSun, 'Sunday overtime (hours)'),
-              _field(_otHoliday, 'Holiday overtime (hours)'),
-              _field(_allowances, 'Allowances (VND)'),
-              _field(_bonus, 'Bonuses (VND)'),
-              _field(_otherDeductions, 'Other deductions (VND)'),
+            SectionCard(title: l10n.t('inputs'), child: Column(children: [
+              _field(_workingDays, l10n.t('actual_working_days')),
+              _field(_paidLeave, l10n.t('paid_leave_days')),
+              _field(_unpaidLeave, l10n.t('unpaid_leave_days')),
+              _field(_lateMinutes, l10n.t('late_minutes')),
+              _field(_earlyMinutes, l10n.t('early_departure_minutes')),
+              _field(_otWeekday, l10n.t('ot_weekday_hours')),
+              _field(_otSat, l10n.t('ot_saturday_hours')),
+              _field(_otSun, l10n.t('ot_sunday_hours')),
+              _field(_otHoliday, l10n.t('ot_holiday_hours')),
+              _field(_allowances, l10n.t('allowances_vnd'), money: true),
+              _field(_bonus, l10n.t('bonuses_vnd'), money: true),
+              _field(_otherDeductions, l10n.t('other_deductions_vnd'), money: true),
             ])),
             const SizedBox(height: AppSpacing.md),
             Row(children: [
-              Expanded(child: FilledButton.icon(onPressed: () => _calculate(config), icon: const Icon(Icons.calculate_outlined), label: const Text('Calculate'))),
+              Expanded(child: FilledButton.icon(onPressed: () => _calculate(config), icon: const Icon(Icons.calculate_outlined), label: Text(l10n.t('calculate')))),
               const SizedBox(width: 12),
-              Expanded(child: OutlinedButton.icon(onPressed: _saveScenario, icon: const Icon(Icons.save_outlined), label: const Text('Save scenario'))),
+              Expanded(child: OutlinedButton.icon(onPressed: _saveScenario, icon: const Icon(Icons.save_outlined), label: Text(l10n.t('save_scenario')))),
             ]),
             const SizedBox(height: AppSpacing.lg),
             if (_result != null) _resultCard(context, config, _result!),
@@ -242,50 +249,57 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
     );
   }
 
-  Widget _field(TextEditingController c, String label) => Padding(
+  Widget _field(TextEditingController c, String label, {bool money = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: label)),
+    child: TextField(
+      controller: c,
+      keyboardType: money ? TextInputType.number : const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: money ? const [ThousandsSeparatorFormatter()] : null,
+      decoration: InputDecoration(labelText: label),
+    ),
   );
 
   Widget _resultCard(BuildContext context, SalaryConfig config, SalaryBreakdown r) {
+    final l10n = ref.read(l10nProvider);
     final baseline = _baseline;
     final diff = baseline == null ? null : r.estimatedTotal - baseline.estimatedTotal;
     final pct = (baseline == null || baseline.estimatedTotal == 0) ? null : (diff! / baseline.estimatedTotal) * 100;
     return SectionCard(
-      title: 'Result',
+      title: l10n.t('result'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(Formatters.currency(r.estimatedTotal), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.success)),
         const SizedBox(height: 8),
         if (diff != null) ...[
-          Text('Difference vs baseline: ${diff >= 0 ? '+' : ''}${Formatters.currency(diff)} (${pct!.toStringAsFixed(1)}%)',
+          Text('${l10n.t('diff_vs_baseline')}: ${diff >= 0 ? '+' : ''}${Formatters.currency(diff)} (${pct!.toStringAsFixed(1)}%)',
               style: TextStyle(color: diff >= 0 ? AppColors.success : AppColors.danger, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
         ],
         const Divider(),
-        _row(context, 'Earned base', Formatters.currency(r.earnedBase)),
-        _row(context, 'Paid leave pay', Formatters.currency(r.paidLeavePay)),
-        _row(context, 'Unpaid/missing deduction', '- ${Formatters.currency(r.unpaidLeaveDeduction)}'),
-        _row(context, 'Overtime pay', Formatters.currency(r.overtimePay)),
-        _row(context, 'Late deduction', '- ${Formatters.currency(r.lateDeduction)}'),
-        _row(context, 'Early deduction', '- ${Formatters.currency(r.earlyLeaveDeduction)}'),
-        _row(context, 'Allowances', Formatters.currency(r.allowances)),
-        _row(context, 'Bonus', Formatters.currency(r.bonus)),
-        _row(context, 'Other deductions', '- ${Formatters.currency(r.otherDeductions)}'),
+        _row(context, l10n.t('earned_base'), Formatters.currency(r.earnedBase)),
+        _row(context, l10n.t('paid_leave_pay'), Formatters.currency(r.paidLeavePay)),
+        _row(context, l10n.t('unpaid_missing_deduction'), '- ${Formatters.currency(r.unpaidLeaveDeduction)}'),
+        _row(context, l10n.t('overtime_pay'), Formatters.currency(r.overtimePay)),
+        _row(context, l10n.t('late_deduction'), '- ${Formatters.currency(r.lateDeduction)}'),
+        _row(context, l10n.t('early_deduction'), '- ${Formatters.currency(r.earlyLeaveDeduction)}'),
+        _row(context, l10n.t('allowances'), Formatters.currency(r.allowances)),
+        _row(context, l10n.t('bonus'), Formatters.currency(r.bonus)),
+        _row(context, l10n.t('other_deductions'), '- ${Formatters.currency(r.otherDeductions)}'),
       ]),
     );
   }
 
   Widget _scenariosCard(BuildContext context, SalaryConfig config) {
+    final l10n = ref.read(l10nProvider);
     return SectionCard(
-      title: 'Saved scenarios',
-      subtitle: 'Save, rename, duplicate, delete, or compare scenarios.',
+      title: l10n.t('saved_scenarios'),
+      subtitle: l10n.t('saved_scenarios_sub'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (_scenarios.isEmpty) Text('No saved scenarios yet.', style: Theme.of(context).textTheme.bodySmall),
+        if (_scenarios.isEmpty) Text(l10n.t('no_saved_scenarios'), style: Theme.of(context).textTheme.bodySmall),
         for (final s in _scenarios)
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(s.name),
-            subtitle: Text('Worked ${s.actualWorkingDays}d • Paid ${s.paidLeaveDays} • Unpaid ${s.unpaidLeaveDays}'),
+            subtitle: Text('${l10n.t('worked_short')} ${s.actualWorkingDays}${l10n.t('days')} • ${l10n.t('paid_short')} ${s.paidLeaveDays} • ${l10n.t('unpaid_short')} ${s.unpaidLeaveDays}'),
             onTap: () { _applyScenario(s); _calculate(config); },
             trailing: PopupMenuButton<String>(
               onSelected: (v) {
@@ -295,20 +309,20 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
                   case 'delete': _deleteScenario(s); break;
                 }
               },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'rename', child: Text('Rename')),
-                PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
-                PopupMenuItem(value: 'delete', child: Text('Delete')),
+              itemBuilder: (context) => [
+                PopupMenuItem(value: 'rename', child: Text(l10n.t('rename'))),
+                PopupMenuItem(value: 'duplicate', child: Text(l10n.t('duplicate'))),
+                PopupMenuItem(value: 'delete', child: Text(l10n.t('delete'))),
               ],
             ),
           ),
         if (_scenarios.length >= 2) ...[
           const Divider(),
-          Text('Compare scenarios', style: Theme.of(context).textTheme.titleMedium),
+          Text(l10n.t('compare_scenarios'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          DropdownButtonFormField<String>(value: _compareA, decoration: const InputDecoration(labelText: 'Scenario A'), items: _scenarios.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(), onChanged: (v)=>setState(()=>_compareA=v)),
+          DropdownButtonFormField<String>(value: _compareA, decoration: InputDecoration(labelText: l10n.t('scenario_a')), items: _scenarios.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(), onChanged: (v)=>setState(()=>_compareA=v)),
           const SizedBox(height: 8),
-          DropdownButtonFormField<String>(value: _compareB, decoration: const InputDecoration(labelText: 'Scenario B'), items: _scenarios.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(), onChanged: (v)=>setState(()=>_compareB=v)),
+          DropdownButtonFormField<String>(value: _compareB, decoration: InputDecoration(labelText: l10n.t('scenario_b')), items: _scenarios.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(), onChanged: (v)=>setState(()=>_compareB=v)),
           const SizedBox(height: 8),
           if (_compareA != null && _compareB != null && _compareA != _compareB) _compareResult(context, config),
         ],
@@ -326,6 +340,7 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
     final ba = sim(a);
     final bb = sim(b);
     final diff = bb.estimatedTotal - ba.estimatedTotal;
+    final l10n = ref.read(l10nProvider);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
@@ -334,7 +349,7 @@ class _SalarySimulatorScreenState extends ConsumerState<SalarySimulatorScreen> {
         const SizedBox(height: 4),
         Text('${b.name}: ${Formatters.currency(bb.estimatedTotal)}'),
         const SizedBox(height: 8),
-        Text('Difference (B - A): ${diff >= 0 ? '+' : ''}${Formatters.currency(diff)}', style: TextStyle(fontWeight: FontWeight.w700, color: diff >= 0 ? AppColors.success : AppColors.danger)),
+        Text('${l10n.t('diff_b_minus_a')}: ${diff >= 0 ? '+' : ''}${Formatters.currency(diff)}', style: TextStyle(fontWeight: FontWeight.w700, color: diff >= 0 ? AppColors.success : AppColors.danger)),
       ]),
     );
   }

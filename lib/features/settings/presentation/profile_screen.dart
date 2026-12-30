@@ -23,6 +23,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authStateProvider).valueOrNull;
+    final l10n = ref.watch(l10nProvider);
     if (user != null && !_loaded) {
       _name.text = user.name;
       _jobTitle.text = user.jobTitle ?? '';
@@ -30,7 +31,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _loaded = true;
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(l10n.t('profile'))),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -38,19 +39,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: 16),
           Text(user?.email ?? '', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 24),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Full name')),
+          TextField(controller: _name, decoration: InputDecoration(labelText: l10n.t('full_name'))),
           const SizedBox(height: 12),
-          TextField(controller: _jobTitle, decoration: const InputDecoration(labelText: 'Job title')),
+          TextField(controller: _jobTitle, decoration: InputDecoration(labelText: l10n.t('job_title'))),
           const SizedBox(height: 12),
-          TextField(controller: _department, decoration: const InputDecoration(labelText: 'Department')),
+          TextField(controller: _department, decoration: InputDecoration(labelText: l10n.t('department'))),
           const SizedBox(height: 20),
           FilledButton(
             onPressed: user == null || _saving ? null : () async {
               setState(() => _saving = true);
               await ref.read(authStateProvider.notifier).updateProfile(user.copyWith(name: _name.text.trim(), jobTitle: _jobTitle.text.trim(), department: _department.text.trim()));
-              if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated.'))); }
+              if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.t('profile_updated')))); }
             },
-            child: _saving ? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : const Text('Save profile'),
+            child: _saving ? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : Text(l10n.t('save_profile')),
           ),
         ],
       ),

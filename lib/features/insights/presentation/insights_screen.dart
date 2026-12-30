@@ -50,17 +50,18 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     final month = DateTime(range.start.year, range.start.month);
     final attendanceAsync = ref.watch(monthAttendanceProvider(month));
     final leavesAsync = ref.watch(monthLeavesProvider(month));
+    final l10n = ref.watch(l10nProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Insights')),
+      appBar: AppBar(title: Text(l10n.t('insights'))),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           SectionCard(
-            title: 'Filters',
+            title: l10n.t('filters'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 8, runSpacing: 8, children: InsightRange.values.map((r) {
-                final label = switch (r) { InsightRange.week => 'Week', InsightRange.month => 'Month', InsightRange.quarter => 'Quarter', InsightRange.year => 'Year', InsightRange.custom => 'Custom' };
+                final label = switch (r) { InsightRange.week => l10n.t('week'), InsightRange.month => l10n.t('month'), InsightRange.quarter => l10n.t('quarter'), InsightRange.year => l10n.t('year'), InsightRange.custom => l10n.t('custom') };
                 return ChoiceChip(label: Text(label), selected: _range == r, onSelected: (_) async {
                   if (r == InsightRange.custom) {
                     final picked = await showDateRangePicker(context: context, firstDate: DateTime(2024), lastDate: DateTime(2030), initialDateRange: range);
@@ -77,7 +78,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           const SizedBox(height: AppSpacing.lg),
           attendanceAsync.when(
             loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-            error: (e, _) => Text('Error: $e'),
+            error: (e, _) => Text('${l10n.t('error')}: $e'),
             data: (days) {
               final leaves = leavesAsync.valueOrNull ?? <LeaveRecord>[];
               final filtered = days.where((d) => !d.date.isBefore(range.start) && !d.date.isAfter(range.end)).toList();
@@ -90,8 +91,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   }
 
   Widget _buildMetrics(BuildContext context, List<AttendanceDayRecord> days, List<LeaveRecord> leaves, DateTimeRange range) {
-    final configAsync = ref.watch(salaryConfigProvider);
+    final configAsync = ref.watch(salaryConfigProvider(DateTime(DateTime.now().year, DateTime.now().month)));
     final config = configAsync.valueOrNull;
+    final l10n = ref.read(l10nProvider);
 
     int worked = 0, lateDays = 0, lateMinutes = 0, earlyDays = 0, earlyMinutes = 0, otMinutes = 0, out20 = 0, out30 = 0;
     Duration totalOut = Duration.zero;
@@ -138,25 +140,25 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         crossAxisSpacing: 12,
         childAspectRatio: 1.5,
         children: [
-          StatTile(label: 'Working days', value: '$worked', icon: Icons.work_outline, color: AppColors.primary),
-          StatTile(label: 'Attendance rate', value: '${attendanceRate.toStringAsFixed(0)}%', icon: Icons.pie_chart_outline, color: AppColors.success),
-          StatTile(label: 'Paid leave', value: paidLeave.toStringAsFixed(paidLeave%1==0?0:1), icon: Icons.beach_access_outlined, color: AppColors.success),
-          StatTile(label: 'Unpaid leave', value: unpaidLeave.toStringAsFixed(unpaidLeave%1==0?0:1), icon: Icons.event_busy_outlined, color: AppColors.warning),
-          StatTile(label: 'Late days', value: '$lateDays', icon: Icons.schedule_outlined, color: AppColors.warning),
-          StatTile(label: 'Late minutes', value: '${lateMinutes}m', icon: Icons.timer_outlined, color: AppColors.warning),
-          StatTile(label: 'Early leave days', value: '$earlyDays', icon: Icons.directions_run_outlined, color: AppColors.warning),
-          StatTile(label: 'Early minutes', value: '${earlyMinutes}m', icon: Icons.timelapse_outlined, color: AppColors.warning),
-          StatTile(label: 'Total Out', value: Formatters.hm(totalOut), icon: Icons.directions_walk_outlined, color: AppColors.info),
-          StatTile(label: 'Avg Out', value: '${avgOut.toStringAsFixed(0)}m', icon: Icons.av_timer_outlined, color: AppColors.info),
-          StatTile(label: 'Out >=20m', value: '$out20', icon: Icons.warning_amber_outlined, color: AppColors.warning),
-          StatTile(label: 'Out >=30m', value: '$out30', icon: Icons.error_outline, color: AppColors.danger),
-          StatTile(label: 'Overtime', value: Formatters.minutes(otMinutes), icon: Icons.more_time, color: AppColors.primary),
+          StatTile(label: l10n.t('working_days'), value: '$worked', icon: Icons.work_outline, color: AppColors.primary),
+          StatTile(label: l10n.t('attendance_rate'), value: '${attendanceRate.toStringAsFixed(0)}%', icon: Icons.pie_chart_outline, color: AppColors.success),
+          StatTile(label: l10n.t('paid_leave'), value: paidLeave.toStringAsFixed(paidLeave%1==0?0:1), icon: Icons.beach_access_outlined, color: AppColors.success),
+          StatTile(label: l10n.t('unpaid_leave'), value: unpaidLeave.toStringAsFixed(unpaidLeave%1==0?0:1), icon: Icons.event_busy_outlined, color: AppColors.warning),
+          StatTile(label: l10n.t('late_days'), value: '$lateDays', icon: Icons.schedule_outlined, color: AppColors.warning),
+          StatTile(label: l10n.t('late_minutes'), value: '${lateMinutes}m', icon: Icons.timer_outlined, color: AppColors.warning),
+          StatTile(label: l10n.t('early_leave_days'), value: '$earlyDays', icon: Icons.directions_run_outlined, color: AppColors.warning),
+          StatTile(label: l10n.t('early_minutes'), value: '${earlyMinutes}m', icon: Icons.timelapse_outlined, color: AppColors.warning),
+          StatTile(label: l10n.t('total_out'), value: Formatters.hm(totalOut), icon: Icons.directions_walk_outlined, color: AppColors.info),
+          StatTile(label: l10n.t('avg_out'), value: '${avgOut.toStringAsFixed(0)}m', icon: Icons.av_timer_outlined, color: AppColors.info),
+          StatTile(label: l10n.t('out_20m'), value: '$out20', icon: Icons.warning_amber_outlined, color: AppColors.warning),
+          StatTile(label: l10n.t('out_30m'), value: '$out30', icon: Icons.error_outline, color: AppColors.danger),
+          StatTile(label: l10n.t('overtime'), value: Formatters.minutes(otMinutes), icon: Icons.more_time, color: AppColors.primary),
         ],
       ),
       const SizedBox(height: AppSpacing.lg),
-      SectionCard(title: 'Check-in trend (minute of day)', child: SizedBox(height: 220, child: _checkInChart(days))),
+      SectionCard(title: l10n.t('checkin_trend_chart'), child: SizedBox(height: 220, child: _checkInChart(days))),
       const SizedBox(height: AppSpacing.lg),
-      SectionCard(title: 'Total Out duration (minutes)', child: SizedBox(height: 220, child: _outChart(days))),
+      SectionCard(title: l10n.t('out_duration_chart'), child: SizedBox(height: 220, child: _outChart(days))),
     ]);
   }
 
@@ -168,7 +170,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final t = d.checkIn!.timestamp;
       points.add(FlSpot(i.toDouble(), (t.hour * 60 + t.minute).toDouble()));
     }
-    if (points.isEmpty) return const Center(child: Text('No check-in data'));
+    if (points.isEmpty) return Center(child: Text(ref.read(l10nProvider).t('no_checkin_data')));
     return LineChart(LineChartData(
       minY: 420, // 07:00
       maxY: 660, // 11:00
@@ -190,7 +192,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       if (mins <= 0) continue;
       bars.add(BarChartGroupData(x: i, barRods: [BarChartRodData(toY: mins, color: AppColors.warning, width: 10, borderRadius: BorderRadius.circular(4))]));
     }
-    if (bars.isEmpty) return const Center(child: Text('No Out data'));
+    if (bars.isEmpty) return Center(child: Text(ref.read(l10nProvider).t('no_out_data')));
     return BarChart(BarChartData(
       gridData: const FlGridData(show: true),
       titlesData: const FlTitlesData(

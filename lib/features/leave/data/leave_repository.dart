@@ -1,6 +1,7 @@
 ﻿import '../../../core/constants/app_constants.dart';
 import '../../../core/services/local_store.dart';
 import '../../../core/constants/enums.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../domain/leave_record.dart';
 
 abstract class LeaveRepository {
@@ -20,9 +21,10 @@ class MockLeaveRepository implements LeaveRepository {
     }
     // seed a couple of demo leaves
     final now = DateTime.now();
+    final l10n = AppStrings.current;
     final seeded = <LeaveRecord>[
-      LeaveRecord(id: 'leave_seed_1', date: DateTime(now.year, now.month, 6), type: LeaveType.paidFull, reason: 'Personal errand'),
-      LeaveRecord(id: 'leave_seed_2', date: DateTime(now.year, now.month, 19), type: LeaveType.unpaidFull, reason: 'Family matter'),
+      LeaveRecord(id: 'leave_seed_1', date: DateTime(now.year, now.month, 6), type: LeaveType.paidFull, reason: l10n.t('leave_reason_personal')),
+      LeaveRecord(id: 'leave_seed_2', date: DateTime(now.year, now.month, 19), type: LeaveType.unpaidFull, reason: l10n.t('leave_reason_family')),
     ];
     await store.writeJson(AppConstants.keyLeaveRecords, seeded.map((e) => e.toJson()).toList());
     return seeded;

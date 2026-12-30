@@ -1,7 +1,6 @@
 ﻿import '../../../core/constants/enums.dart';
 import '../../location/domain/location_models.dart';
 import '../domain/attendance_day_record.dart';
-import '../domain/attendance_event.dart';
 
 abstract class AttendanceRepository {
   Future<AttendanceDayRecord> getDay(DateTime date);

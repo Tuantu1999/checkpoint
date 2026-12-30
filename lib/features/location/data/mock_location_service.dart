@@ -1,4 +1,5 @@
 ﻿import '../../../core/constants/enums.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/utils/geo_utils.dart';
 import '../domain/location_models.dart';
 import 'location_service.dart';
@@ -12,23 +13,24 @@ class MockLocationService implements LocationService {
     // Simulate the tap-to-capture delay.
     await Future<void>.delayed(const Duration(milliseconds: 900));
 
+    final l10n = AppStrings.current;
     switch (mode) {
       case MockGpsMode.permissionDenied:
-        return const GpsCaptureResult(
+        return GpsCaptureResult(
           status: GpsVerificationStatus.permissionDenied,
-          message: 'Location permission denied (simulated).',
+          message: l10n.t('gps_mock_permission_denied'),
           isMocked: true,
         );
       case MockGpsMode.gpsDisabled:
-        return const GpsCaptureResult(
+        return GpsCaptureResult(
           status: GpsVerificationStatus.gpsDisabled,
-          message: 'GPS is disabled (simulated).',
+          message: l10n.t('gps_mock_disabled'),
           isMocked: true,
         );
       case MockGpsMode.timeout:
-        return const GpsCaptureResult(
+        return GpsCaptureResult(
           status: GpsVerificationStatus.timeout,
-          message: 'Location request timed out (simulated).',
+          message: l10n.t('gps_mock_timeout'),
           isMocked: true,
         );
       case MockGpsMode.lowAccuracy:
@@ -39,7 +41,7 @@ class MockLocationService implements LocationService {
           status: GpsVerificationStatus.lowAccuracy,
           point: point,
           distanceToOfficeMeters: distance,
-          message: 'GPS accuracy is low (simulated 120m).',
+          message: l10n.t('gps_mock_low_accuracy'),
           isMocked: true,
         );
       case MockGpsMode.outsideGeofence:
@@ -51,7 +53,7 @@ class MockLocationService implements LocationService {
           status: GpsVerificationStatus.outsideGeofence,
           point: point,
           distanceToOfficeMeters: distance,
-          message: 'Outside office geofence (simulated).',
+          message: l10n.t('gps_mock_outside_geofence'),
           isMocked: true,
         );
       case MockGpsMode.insideGeofence:
@@ -62,7 +64,7 @@ class MockLocationService implements LocationService {
           status: GpsVerificationStatus.verified,
           point: point,
           distanceToOfficeMeters: distance,
-          message: 'Location verified (simulated).',
+          message: l10n.t('gps_mock_verified'),
           isMocked: true,
         );
     }

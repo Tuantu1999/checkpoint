@@ -35,8 +35,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = ref.watch(l10nProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Reset password')),
+      appBar: AppBar(title: Text(l10n.t('reset_password'))),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: _sent
@@ -46,11 +47,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   const SizedBox(height: AppSpacing.xl),
                   Icon(Icons.mark_email_read_outlined, size: 48, color: theme.colorScheme.primary),
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Check your email', style: theme.textTheme.titleLarge),
+                  Text(l10n.t('check_your_email'), style: theme.textTheme.titleLarge),
                   const SizedBox(height: AppSpacing.sm),
-                  Text('If an account exists for ${_email.text}, a reset link was sent (demo: no email is actually sent).', style: theme.textTheme.bodyMedium),
+                  Text(l10n.t('reset_sent_desc'), style: theme.textTheme.bodyMedium),
                   const SizedBox(height: AppSpacing.xl),
-                  FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back to sign in')),
+                  FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.t('back_to_sign_in'))),
                 ],
               )
             : Form(
@@ -58,13 +59,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Forgot your password?', style: theme.textTheme.titleLarge),
+                    Text(l10n.t('forgot_password_title'), style: theme.textTheme.titleLarge),
                     const SizedBox(height: AppSpacing.sm),
-                    Text('Enter your email and we\'ll send a reset link.', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    Text(l10n.t('forgot_password_desc'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                     const SizedBox(height: AppSpacing.xl),
-                    TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)), validator: (v)=> (v==null||!v.contains('@'))?'Enter a valid email':null),
+                    TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: l10n.t('email'), prefixIcon: const Icon(Icons.mail_outline)), validator: (v)=> (v==null||!v.contains('@'))?l10n.t('valid_email'):null),
                     const SizedBox(height: AppSpacing.xl),
-                    FilledButton(onPressed: _loading?null:_submit, child: _loading? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : const Text('Send reset link')),
+                    FilledButton(onPressed: _loading?null:_submit, child: _loading? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : Text(l10n.t('send_reset_link'))),
                   ],
                 ),
               ),

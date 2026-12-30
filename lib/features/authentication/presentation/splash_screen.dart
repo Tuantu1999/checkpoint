@@ -1,13 +1,15 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/providers.dart';
 import '../../../app/theme/app_tokens.dart';
-import '../../../core/constants/app_constants.dart';
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = ref.watch(l10nProvider);
     return Scaffold(
       body: Center(
         child: Padding(
@@ -25,10 +27,10 @@ class SplashScreen extends StatelessWidget {
                 child: Icon(Icons.fingerprint, size: 44, color: theme.colorScheme.primary),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text(AppConstants.appName, style: theme.textTheme.headlineSmall),
+              Text(l10n.t('app_name'), style: theme.textTheme.headlineSmall),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                AppConstants.slogan,
+                l10n.t('slogan'),
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),

@@ -44,7 +44,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Future<void> _handleAction(AttendanceEventType type) async {
     if (_actionLoading) return;
-    setState(() { _actionLoading = true; _actionLabel = type.label; });
+    setState(() { _actionLoading = true; _actionLabel = ref.read(l10nProvider).eventLabel(type.name); });
     try {
       final svc = ref.read(attendanceActionServiceProvider);
       final result = await svc.perform(type: type);
@@ -75,24 +75,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               Row(children: [
                 Icon(_gpsIcon(gps), color: color),
                 const SizedBox(width: 8),
-                Text('${type.label} ${ref.read(l10nProvider).isVi ? "đã ghi nhận" : "recorded"}', style: Theme.of(context).textTheme.titleMedium),
+                Text('${ref.read(l10nProvider).eventLabel(type.name)} ${ref.read(l10nProvider).t('recorded')}', style: Theme.of(context).textTheme.titleMedium),
               ]),
               const SizedBox(height: 12),
-              StatusChip(label: gps.label, color: color, icon: _gpsIcon(gps)),
+              StatusChip(label: ref.read(l10nProvider).gpsLabel(gps.name), color: color, icon: _gpsIcon(gps)),
               if (isMocked) ...[
                 const SizedBox(height: 8),
-                StatusChip(label: ref.read(l10nProvider).isVi ? 'GPS mô phỏng (demo)' : 'Simulated GPS (demo mode)', color: AppColors.info, icon: Icons.science_outlined),
+                StatusChip(label: ref.read(l10nProvider).t('simulated_gps_demo'), color: AppColors.info, icon: Icons.science_outlined),
               ],
               if (distance != null) ...[
                 const SizedBox(height: 12),
-                Text('Distance to office: ${distance.toStringAsFixed(0)} m', style: Theme.of(context).textTheme.bodyMedium),
+                Text(ref.read(l10nProvider).tf('distance_to_office', {'distance': distance.toStringAsFixed(0)}), style: Theme.of(context).textTheme.bodyMedium),
               ],
               if (message != null) ...[
                 const SizedBox(height: 8),
                 Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ],
               const SizedBox(height: 16),
-              SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(ref.read(l10nProvider).isVi ? 'Xong' : 'Done'))),
+              SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(ref.read(l10nProvider).t('done')))),
             ],
           ),
         );
@@ -106,7 +106,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final month = DateTime(_now.year, _now.month);
     final monthAsync = ref.watch(monthAttendanceProvider(month));
     final leavesAsync = ref.watch(monthLeavesProvider(month));
-    final salaryConfigAsync = ref.watch(salaryConfigProvider);
+    final salaryConfigAsync = ref.watch(salaryConfigProvider(month));
     final officeAsync = ref.watch(officeConfigProvider);
     final useMockGps = ref.watch(useMockLocationProvider);
     final l10n = ref.watch(l10nProvider);
@@ -116,15 +116,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Checkpoint'),
+            Text(l10n.t('app_name')),
             Text(Formatters.date(_now), style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
         actions: [
           if (useMockGps)
-            const Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: Center(child: StatusChip(label: 'Mock GPS', color: AppColors.info, icon: Icons.science_outlined)),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Center(child: StatusChip(label: l10n.t('mock_gps'), color: AppColors.info, icon: Icons.science_outlined)),
             ),
           IconButton(onPressed: () { ref.invalidate(todayAttendanceProvider); ref.invalidate(monthAttendanceProvider(month)); }, icon: const Icon(Icons.refresh)),
           const SizedBox(width: 4),
@@ -144,7 +144,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             todayAsync.when(
               data: (record) => _buildStatusAndActions(context, record),
               loading: () => const Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))),
-              error: (e, _) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Text('Failed to load today: $e'))),
+              error: (e, _) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(ref.read(l10nProvider).tf('failed_to_load_today', {'error': '$e'})))),
             ),
             const SizedBox(height: AppSpacing.lg),
             _buildMonthlySummary(context, monthAsync, leavesAsync, salaryConfigAsync),
@@ -156,13 +156,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _infoRow(context, Icons.business_outlined, l10n.isVi ? 'Văn phòng' : 'Office', office.name),
+                    _infoRow(context, Icons.business_outlined, l10n.t('office'), office.name),
                     const SizedBox(height: 8),
-                    _infoRow(context, Icons.radar_outlined, l10n.isVi ? 'Geofence' : 'Geofence', '${office.geofenceRadiusMeters.toStringAsFixed(0)} m'),
+                    _infoRow(context, Icons.radar_outlined, l10n.t('geofence'), '${office.geofenceRadiusMeters.toStringAsFixed(0)} m'),
                     const SizedBox(height: 8),
-                    _infoRow(context, Icons.gps_fixed_outlined, l10n.isVi ? 'Ngưỡng chính xác' : 'Accuracy threshold', '${office.accuracyThresholdMeters.toStringAsFixed(0)} m'),
+                    _infoRow(context, Icons.gps_fixed_outlined, l10n.t('accuracy_threshold'), '${office.accuracyThresholdMeters.toStringAsFixed(0)} m'),
                     const SizedBox(height: 8),
-                    _infoRow(context, Icons.privacy_tip_outlined, l10n.isVi ? 'Riêng tư' : 'Privacy', l10n.isVi ? 'Không theo dõi GPS liên tục/nền.' : 'No continuous or background GPS tracking.'),
+                    _infoRow(context, Icons.privacy_tip_outlined, l10n.t('privacy'), l10n.t('no_continuous_gps')),
                   ],
                 ),
               ),
@@ -198,7 +198,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Current time', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70)),
+          Text(ref.read(l10nProvider).t('current_time'), style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70)),
           const SizedBox(height: 4),
           Text(Formatters.time(_now), style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
@@ -217,9 +217,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final lastGps = record.sortedEvents.isNotEmpty ? record.sortedEvents.last.gpsStatus : GpsVerificationStatus.unverified;
 
+    final l10n = ref.read(l10nProvider);
     return SectionCard(
-      title: 'Today\'s attendance',
-      trailing: StatusChip(label: status.label, color: _statusColor(status), icon: _statusIcon(status)),
+      title: l10n.t('todays_attendance'),
+      trailing: StatusChip(label: l10n.statusLabel(status.name), color: _statusColor(status), icon: _statusIcon(status)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -227,10 +228,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             spacing: 12,
             runSpacing: 12,
             children: [
-              _miniStat('Check-in', record.checkIn == null ? '--:--' : Formatters.time(record.checkIn!.timestamp)),
-              _miniStat('Check-out', record.checkOut == null ? '--:--' : Formatters.time(record.checkOut!.timestamp)),
-              _miniStat('Working', Formatters.hm(record.totalWorkingDuration)),
-              _miniStat('Total Out', Formatters.hm(record.totalOutDuration)),
+              _miniStat(l10n.t('check_in'), record.checkIn == null ? '--:--' : Formatters.time(record.checkIn!.timestamp)),
+              _miniStat(l10n.t('check_out'), record.checkOut == null ? '--:--' : Formatters.time(record.checkOut!.timestamp)),
+              _miniStat(l10n.t('working'), Formatters.hm(record.totalWorkingDuration)),
+              _miniStat(l10n.t('total_out'), Formatters.hm(record.totalOutDuration)),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -249,14 +250,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Currently Out: ${Formatters.minutes(outMinutes)}', style: TextStyle(fontWeight: FontWeight.w700, color: isDanger ? AppColors.danger : isWarning ? AppColors.warning : AppColors.info)),
+                      Text(l10n.tf('currently_out', {'duration': Formatters.minutes(outMinutes)}), style: TextStyle(fontWeight: FontWeight.w700, color: isDanger ? AppColors.danger : isWarning ? AppColors.warning : AppColors.info)),
                       const SizedBox(height: 2),
                       Text(
                         isDanger
-                            ? 'You\'ve been out for 30+ minutes. Please check In.'
+                            ? l10n.t('out_warning_red')
                             : isWarning
-                                ? 'You\'ve been out for 20+ minutes.'
-                                : 'Out session is active.',
+                                ? l10n.t('out_warning_amber')
+                                : l10n.t('out_session_active'),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ]),
@@ -269,17 +270,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           Row(children: [
             Icon(_gpsIcon(lastGps), size: 16, color: _gpsColor(lastGps)),
             const SizedBox(width: 6),
-            Text('${ref.read(l10nProvider).isVi ? "GPS cuối" : "Last GPS"}: ${lastGps.label}', style: Theme.of(context).textTheme.bodySmall),
+            Text('${l10n.t('last_gps')}: ${l10n.gpsLabel(lastGps.name)}', style: Theme.of(context).textTheme.bodySmall),
           ]),
           const SizedBox(height: AppSpacing.lg),
-          Text(ref.read(l10nProvider).t('quick_actions'), style: Theme.of(context).textTheme.titleMedium),
+          Text(l10n.t('quick_actions'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text(ref.read(l10nProvider).t('gps_tap_only'), style: Theme.of(context).textTheme.bodySmall),
+          Text(l10n.t('gps_tap_only'), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: AppSpacing.md),
           _buildActionButtons(context, status),
           if (_actionLoading) ...[
             const SizedBox(height: AppSpacing.md),
-            Row(children: [const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 10), Text(ref.read(l10nProvider).isVi ? 'Đang lấy vị trí cho $_actionLabel...' : 'Capturing location for $_actionLabel...')]),
+            Row(children: [const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 10), Text(l10n.tf('capturing_location_for', {'action': _actionLabel ?? ''}))]),
           ],
         ],
       ),
@@ -297,7 +298,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         AttendanceEventType.inEvent => Icons.login,
         AttendanceEventType.checkOut => Icons.logout,
       };
-      final label = type.label;
+      final label = ref.read(l10nProvider).eventLabel(type.name);
       final child = Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 8), Text(label)]);
       if (primary) {
         return FilledButton(onPressed: enabled ? () => _handleAction(type) : null, child: child);
@@ -322,7 +323,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(color: AppColors.success.withOpacity(0.08), borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [const Icon(Icons.check_circle, color: AppColors.success), const SizedBox(width: 8), Expanded(child: Text(ref.read(l10nProvider).isVi ? 'Hôm nay bạn đã hoàn thành. Làm tốt lắm!' : 'You\'re done for today. Great work!'))]),
+      child: Row(children: [const Icon(Icons.check_circle, color: AppColors.success), const SizedBox(width: 8), Expanded(child: Text(ref.read(l10nProvider).t('done_for_today')))]),
     );
   }
 
@@ -332,7 +333,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       subtitle: '${Formatters.monthYear(_now)}',
       child: monthAsync.when(
         loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
-        error: (e, _) => Text('Could not load summary: $e'),
+        error: (e, _) => Text('${ref.read(l10nProvider).t('could_not_load_summary')}: $e'),
         data: (days) {
           final leaves = leavesAsync.valueOrNull ?? <LeaveRecord>[];
           final config = salaryConfigAsync.valueOrNull;
@@ -369,21 +370,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           return Column(
             children: [
               Row(children: [
-                Expanded(child: StatTile(label: 'Working days', value: '$worked', icon: Icons.work_outline, color: AppColors.primary)),
+                Expanded(child: StatTile(label: ref.read(l10nProvider).t('working_days'), value: '$worked', icon: Icons.work_outline, color: AppColors.primary)),
                 const SizedBox(width: 12),
-                Expanded(child: StatTile(label: 'Missing', value: '$missing', icon: Icons.error_outline, color: missing > 0 ? AppColors.danger : AppColors.success)),
+                Expanded(child: StatTile(label: ref.read(l10nProvider).t('missing'), value: '$missing', icon: Icons.error_outline, color: missing > 0 ? AppColors.danger : AppColors.success)),
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: StatTile(label: 'Paid leave', value: paidLeave.toStringAsFixed(paidLeave % 1 == 0 ? 0 : 1), icon: Icons.beach_access_outlined, color: AppColors.success)),
+                Expanded(child: StatTile(label: ref.read(l10nProvider).t('paid_leave'), value: paidLeave.toStringAsFixed(paidLeave % 1 == 0 ? 0 : 1), icon: Icons.beach_access_outlined, color: AppColors.success)),
                 const SizedBox(width: 12),
-                Expanded(child: StatTile(label: 'Unpaid leave', value: unpaidLeave.toStringAsFixed(unpaidLeave % 1 == 0 ? 0 : 1), icon: Icons.event_busy_outlined, color: AppColors.warning)),
+                Expanded(child: StatTile(label: ref.read(l10nProvider).t('unpaid_leave'), value: unpaidLeave.toStringAsFixed(unpaidLeave % 1 == 0 ? 0 : 1), icon: Icons.event_busy_outlined, color: AppColors.warning)),
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: StatTile(label: 'Overtime', value: Formatters.minutes(overtimeHours), icon: Icons.timelapse_outlined, color: AppColors.info)),
+                Expanded(child: StatTile(label: ref.read(l10nProvider).t('overtime'), value: Formatters.minutes(overtimeHours), icon: Icons.timelapse_outlined, color: AppColors.info)),
                 const SizedBox(width: 12),
-                Expanded(child: StatTile(label: 'Total Out', value: Formatters.hm(totalOut), icon: Icons.directions_walk_outlined, color: AppColors.warning)),
+                Expanded(child: StatTile(label: ref.read(l10nProvider).t('total_out'), value: Formatters.hm(totalOut), icon: Icons.directions_walk_outlined, color: AppColors.warning)),
               ]),
               const SizedBox(height: AppSpacing.md),
               Container(
@@ -398,7 +399,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   children: [
                     const Icon(Icons.account_balance_wallet_outlined, color: AppColors.success),
                     const SizedBox(width: 10),
-                    Expanded(child: Text('Estimated salary', style: Theme.of(context).textTheme.bodyMedium)),
+                    Expanded(child: Text(ref.read(l10nProvider).t('estimated_salary'), style: Theme.of(context).textTheme.bodyMedium)),
                     Text(est, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.success, fontWeight: FontWeight.w700)),
                   ],
                 ),

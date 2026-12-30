@@ -1,6 +1,15 @@
 ﻿import '../../../core/constants/enums.dart';
 
+/// A salary configuration that can be applied to an optional month range.
+///
+/// [effectiveFrom] and [effectiveTo] use `yyyyMM` integer keys (e.g. 202601).
+/// `effectiveFrom == 0` means "from any earlier month"; `effectiveTo == null`
+/// means "no end date" (applies until superseded by another config).
 class SalaryConfig {
+  final String id;
+  final int effectiveFrom;
+  final int? effectiveTo;
+  final String? note;
   final double monthlySalary;
   final SalaryType salaryType;
   final int workingDaysPerWeek;
@@ -21,6 +30,10 @@ class SalaryConfig {
   final double earlyLeaveDeductionPerMinute;
 
   const SalaryConfig({
+    this.id = 'default',
+    this.effectiveFrom = 0,
+    this.effectiveTo,
+    this.note,
     required this.monthlySalary,
     required this.salaryType,
     required this.workingDaysPerWeek,
@@ -41,9 +54,41 @@ class SalaryConfig {
     this.earlyLeaveDeductionPerMinute = 0,
   });
 
+  static int monthKey(int year, int month) => year * 100 + month;
+
+  bool appliesTo(int year, int month) {
+    final key = monthKey(year, month);
+    return key >= effectiveFrom && (effectiveTo == null || key <= effectiveTo!);
+  }
+
+  bool overlaps(SalaryConfig other) {
+    final otherEnd = other.effectiveTo ?? 999999;
+    final myEnd = effectiveTo ?? 999999;
+    return effectiveFrom <= otherEnd && other.effectiveFrom <= myEnd;
+  }
+
+  /// Resolves the config effective for [year]/[month].
+  /// When multiple configs match, the one with the latest start (then id) wins.
+  /// Falls back to a base config with no bounds, or [SalaryConfig.defaultConfig].
+  static SalaryConfig resolveFor(List<SalaryConfig> configs, int year, int month) {
+    final matches = configs.where((c) => c.appliesTo(year, month)).toList()
+      ..sort((a, b) {
+        final byStart = a.effectiveFrom.compareTo(b.effectiveFrom);
+        return byStart != 0 ? byStart : a.id.compareTo(b.id);
+      });
+    if (matches.isNotEmpty) return matches.last;
+    final base = configs.where((c) => c.effectiveFrom == 0 && c.effectiveTo == null);
+    if (base.isNotEmpty) return base.first;
+    return configs.isEmpty ? defaultConfig : configs.first;
+  }
+
   double get totalAllowances => allowanceTransport + allowanceMeal + allowanceOther;
 
   SalaryConfig copyWith({
+    String? id,
+    int? effectiveFrom,
+    Object? effectiveTo = _sentinel,
+    String? note,
     double? monthlySalary,
     SalaryType? salaryType,
     int? workingDaysPerWeek,
@@ -64,6 +109,10 @@ class SalaryConfig {
     double? earlyLeaveDeductionPerMinute,
   }) {
     return SalaryConfig(
+      id: id ?? this.id,
+      effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+      effectiveTo: identical(effectiveTo, _sentinel) ? this.effectiveTo : effectiveTo as int?,
+      note: note ?? this.note,
       monthlySalary: monthlySalary ?? this.monthlySalary,
       salaryType: salaryType ?? this.salaryType,
       workingDaysPerWeek: workingDaysPerWeek ?? this.workingDaysPerWeek,
@@ -86,6 +135,10 @@ class SalaryConfig {
   }
 
   Map<String, dynamic> toJson() => {
+        'id': id,
+        'effectiveFrom': effectiveFrom,
+        'effectiveTo': effectiveTo,
+        'note': note,
         'monthlySalary': monthlySalary,
         'salaryType': salaryType.name,
         'workingDaysPerWeek': workingDaysPerWeek,
@@ -107,6 +160,10 @@ class SalaryConfig {
       };
 
   factory SalaryConfig.fromJson(Map<String, dynamic> json) => SalaryConfig(
+        id: json['id'] as String? ?? 'cfg_${json['effectiveFrom'] ?? 0}',
+        effectiveFrom: (json['effectiveFrom'] as num?)?.toInt() ?? 0,
+        effectiveTo: (json['effectiveTo'] as num?)?.toInt(),
+        note: json['note'] as String?,
         monthlySalary: (json['monthlySalary'] as num).toDouble(),
         salaryType: SalaryType.values.firstWhere((e) => e.name == json['salaryType'], orElse: () => SalaryType.gross),
         workingDaysPerWeek: (json['workingDaysPerWeek'] as num).toInt(),
@@ -128,6 +185,9 @@ class SalaryConfig {
       );
 
   static const defaultConfig = SalaryConfig(
+    id: 'default',
+    effectiveFrom: 0,
+    effectiveTo: null,
     monthlySalary: 20000000,
     salaryType: SalaryType.gross,
     workingDaysPerWeek: 5,
@@ -144,3 +204,5 @@ class SalaryConfig {
     earlyLeaveDeductionPerMinute: 2000,
   );
 }
+
+const Object _sentinel = Object();

@@ -37,8 +37,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ref.watch(l10nProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
+      appBar: AppBar(title: Text(l10n.t('create_account'))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
@@ -47,21 +48,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Start tracking your time', style: Theme.of(context).textTheme.titleLarge),
+                Text(l10n.t('start_tracking_time'), style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: AppSpacing.xs),
-                Text('Create a demo account to explore Checkpoint.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                Text(l10n.t('create_demo_account_desc'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: AppSpacing.xl),
-                TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)), validator: (v) => (v==null||v.trim().isEmpty)?'Name is required':null),
+                TextFormField(controller: _name, decoration: InputDecoration(labelText: l10n.t('full_name'), prefixIcon: const Icon(Icons.person_outline)), validator: (v) => (v==null||v.trim().isEmpty)?l10n.t('name_required'):null),
                 const SizedBox(height: AppSpacing.md),
-                TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)), validator: (v) => (v==null||!v.contains('@'))?'Enter a valid email':null),
+                TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: l10n.t('email'), prefixIcon: const Icon(Icons.mail_outline)), validator: (v) => (v==null||!v.contains('@'))?l10n.t('valid_email'):null),
                 const SizedBox(height: AppSpacing.md),
-                TextFormField(controller: _password, obscureText: _obscure, decoration: InputDecoration(labelText: 'Password', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(icon: Icon(_obscure?Icons.visibility_outlined:Icons.visibility_off_outlined), onPressed: ()=>setState(()=>_obscure=!_obscure))), validator: (v) => (v==null||v.length<6)?'Use at least 6 characters':null),
+                TextFormField(controller: _password, obscureText: _obscure, decoration: InputDecoration(labelText: l10n.t('password'), prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(icon: Icon(_obscure?Icons.visibility_outlined:Icons.visibility_off_outlined), onPressed: ()=>setState(()=>_obscure=!_obscure))), validator: (v) => (v==null||v.length<6)?l10n.t('password_min_6'):null),
                 const SizedBox(height: AppSpacing.md),
-                TextFormField(controller: _confirm, obscureText: _obscure, decoration: const InputDecoration(labelText: 'Confirm password', prefixIcon: Icon(Icons.lock_outline)), validator: (v) => v!=_password.text ? 'Passwords do not match' : null),
+                TextFormField(controller: _confirm, obscureText: _obscure, decoration: InputDecoration(labelText: l10n.t('confirm_password'), prefixIcon: const Icon(Icons.lock_outline)), validator: (v) => v!=_password.text ? l10n.t('passwords_not_match') : null),
                 const SizedBox(height: AppSpacing.xl),
-                FilledButton(onPressed: _loading?null:_submit, child: _loading? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : const Text('Create account')),
+                FilledButton(onPressed: _loading?null:_submit, child: _loading? const SizedBox(height:20,width:20,child:CircularProgressIndicator(strokeWidth:2)) : Text(l10n.t('create_account'))),
                 const SizedBox(height: AppSpacing.md),
-                TextButton(onPressed: ()=> context.go('/login'), child: const Text('Already have an account? Sign in')),
+                TextButton(onPressed: ()=> context.go('/login'), child: Text(l10n.t('already_have_account'))),
               ],
             ),
           ),

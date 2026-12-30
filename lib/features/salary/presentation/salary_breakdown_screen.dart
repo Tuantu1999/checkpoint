@@ -14,12 +14,13 @@ class SalaryBreakdownScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
     final month = DateTime(now.year, now.month);
-    final configAsync = ref.watch(salaryConfigProvider);
+    final configAsync = ref.watch(salaryConfigProvider(month));
     final attendanceAsync = ref.watch(monthAttendanceProvider(month));
     final leavesAsync = ref.watch(monthLeavesProvider(month));
+    final l10n = ref.watch(l10nProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Salary breakdown')),
+      appBar: AppBar(title: Text(l10n.t('salary_breakdown'))),
       body: configAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
@@ -32,34 +33,34 @@ class SalaryBreakdownScreen extends ConsumerWidget {
             return ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                SectionCard(title: 'Period', subtitle: Formatters.monthYear(now), child: Column(children: [
-                  _row(context, 'Salary type', config.salaryType.name.toUpperCase()),
-                  _row(context, 'Monthly salary', Formatters.currency(b.monthlySalary)),
-                  _row(context, 'Scheduled working days', '${b.scheduledWorkingDays}'),
-                  _row(context, 'Daily rate', Formatters.currency(b.dailyRate)),
+                SectionCard(title: l10n.t('period'), subtitle: Formatters.monthYear(now), child: Column(children: [
+                  _row(context, l10n.t('salary_type'), config.salaryType.name.toUpperCase()),
+                  _row(context, l10n.t('monthly_salary'), Formatters.currency(b.monthlySalary)),
+                  _row(context, l10n.t('scheduled_working_days'), '${b.scheduledWorkingDays}'),
+                  _row(context, l10n.t('daily_rate'), Formatters.currency(b.dailyRate)),
                 ])),
                 const SizedBox(height: AppSpacing.lg),
-                SectionCard(title: 'Attendance', child: Column(children: [
-                  _row(context, 'Actual working days', '${b.actualWorkingDays}'),
-                  _row(context, 'Paid leave days', b.paidLeaveDays.toStringAsFixed(b.paidLeaveDays % 1 == 0 ? 0 : 1)),
-                  _row(context, 'Unpaid leave days', b.unpaidLeaveDays.toStringAsFixed(b.unpaidLeaveDays % 1 == 0 ? 0 : 1)),
-                  _row(context, 'Missing days', '${b.missingDays}'),
-                  _row(context, 'Late minutes', '${b.lateMinutes} min'),
-                  _row(context, 'Early leave minutes', '${b.earlyLeaveMinutes} min'),
+                SectionCard(title: l10n.t('attendance_section'), child: Column(children: [
+                  _row(context, l10n.t('actual_working_days'), '${b.actualWorkingDays}'),
+                  _row(context, l10n.t('paid_leave_days'), b.paidLeaveDays.toStringAsFixed(b.paidLeaveDays % 1 == 0 ? 0 : 1)),
+                  _row(context, l10n.t('unpaid_leave_days'), b.unpaidLeaveDays.toStringAsFixed(b.unpaidLeaveDays % 1 == 0 ? 0 : 1)),
+                  _row(context, l10n.t('missing_days'), '${b.missingDays}'),
+                  _row(context, l10n.t('late_minutes'), '${b.lateMinutes}${l10n.t('min')}'),
+                  _row(context, l10n.t('early_minutes'), '${b.earlyLeaveMinutes}${l10n.t('min')}'),
                 ])),
                 const SizedBox(height: AppSpacing.lg),
-                SectionCard(title: 'Earnings & deductions', child: Column(children: [
-                  _row(context, 'Earned base', Formatters.currency(b.earnedBase)),
-                  _row(context, 'Paid leave pay', '+ ${Formatters.currency(b.paidLeavePay)}', color: AppColors.success),
-                  _row(context, 'Unpaid/missing deduction', '- ${Formatters.currency(b.unpaidLeaveDeduction)}', color: AppColors.danger),
-                  _row(context, 'Allowances', '+ ${Formatters.currency(b.allowances)}', color: AppColors.success),
-                  _row(context, 'Bonus', '+ ${Formatters.currency(b.bonus)}', color: AppColors.success),
-                  _row(context, 'Overtime pay', '+ ${Formatters.currency(b.overtimePay)}', color: AppColors.success),
-                  _row(context, 'Late deduction', '- ${Formatters.currency(b.lateDeduction)}', color: AppColors.danger),
-                  _row(context, 'Early leave deduction', '- ${Formatters.currency(b.earlyLeaveDeduction)}', color: AppColors.danger),
-                  _row(context, 'Other deductions', '- ${Formatters.currency(b.otherDeductions)}', color: AppColors.danger),
+                SectionCard(title: l10n.t('earnings_deductions'), child: Column(children: [
+                  _row(context, l10n.t('earned_base'), Formatters.currency(b.earnedBase)),
+                  _row(context, l10n.t('paid_leave_pay'), '+ ${Formatters.currency(b.paidLeavePay)}', color: AppColors.success),
+                  _row(context, l10n.t('unpaid_missing_deduction'), '- ${Formatters.currency(b.unpaidLeaveDeduction)}', color: AppColors.danger),
+                  _row(context, l10n.t('allowances'), '+ ${Formatters.currency(b.allowances)}', color: AppColors.success),
+                  _row(context, l10n.t('bonus'), '+ ${Formatters.currency(b.bonus)}', color: AppColors.success),
+                  _row(context, l10n.t('overtime_pay'), '+ ${Formatters.currency(b.overtimePay)}', color: AppColors.success),
+                  _row(context, l10n.t('late_deduction'), '- ${Formatters.currency(b.lateDeduction)}', color: AppColors.danger),
+                  _row(context, l10n.t('early_deduction'), '- ${Formatters.currency(b.earlyLeaveDeduction)}', color: AppColors.danger),
+                  _row(context, l10n.t('other_deductions'), '- ${Formatters.currency(b.otherDeductions)}', color: AppColors.danger),
                   const Divider(height: 20),
-                  _row(context, 'Estimated total', Formatters.currency(b.estimatedTotal), bold: true),
+                  _row(context, l10n.t('estimated_total'), Formatters.currency(b.estimatedTotal), bold: true),
                 ])),
               ],
             );

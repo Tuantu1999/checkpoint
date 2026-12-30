@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/app_strings.dart';
+
 /// Handles local notifications for Out-session warnings.
 /// Notes:
 /// - Android 13+ requires POST_NOTIFICATIONS runtime permission (requested on init).
@@ -19,8 +21,6 @@ class NotificationService {
   static const int _out20Id = 2001;
   static const int _out30Id = 2002;
   static const String _channelId = 'checkpoint_out_warnings';
-  static const String _channelName = 'Out session warnings';
-  static const String _channelDesc = 'Reminders when you have been Out for a while.';
 
   Future<void> init() async {
     if (_initialized) return;
@@ -46,22 +46,26 @@ class NotificationService {
     await androidImpl?.requestNotificationsPermission();
   }
 
-  NotificationDetails get _details => const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channelId,
-          _channelName,
-          channelDescription: _channelDesc,
-          importance: Importance.high,
-          priority: Priority.high,
-          category: AndroidNotificationCategory.reminder,
-        ),
-      );
+  NotificationDetails get _details {
+    final l10n = AppStrings.current;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channelId,
+        l10n.t('notif_channel_name'),
+        channelDescription: l10n.t('notif_channel_desc'),
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.reminder,
+      ),
+    );
+  }
 
   /// Schedule 20-min and 30-min warnings based on when the user went Out.
   Future<void> scheduleOutWarnings(DateTime outAt, {bool enable20 = true, bool enable30 = true}) async {
     if (!_initialized) return;
     await cancelOutWarnings();
     final now = DateTime.now();
+    final l10n = AppStrings.current;
 
     Future<void> schedule(int id, int minutes, String title, String body) async {
       final scheduled = outAt.add(Duration(minutes: minutes));
@@ -85,16 +89,16 @@ class NotificationService {
       await schedule(
         _out20Id,
         20,
-        'Out for 20 minutes',
-        'You\'ve been Out for 20 minutes. Don\'t forget to check In when you return.',
+        l10n.t('notif_out20_title'),
+        l10n.t('notif_out20_body'),
       );
     }
     if (enable30) {
       await schedule(
         _out30Id,
         30,
-        'Out for 30 minutes',
-        'You\'ve been Out for 30 minutes. Please check In or update your attendance.',
+        l10n.t('notif_out30_title'),
+        l10n.t('notif_out30_body'),
       );
     }
   }

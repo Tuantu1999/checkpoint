@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/constants/enums.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/services/local_store.dart';
 import '../features/attendance/data/attendance_repository.dart';
@@ -20,6 +21,7 @@ import '../features/location/data/mock_location_service.dart';
 import '../features/location/domain/location_models.dart';
 import '../features/monthly_lock/data/monthly_lock_repository.dart';
 import '../features/monthly_lock/domain/monthly_lock_record.dart';
+import '../features/notes/data/monthly_note_repository.dart';
 import '../features/salary/domain/salary_calculator.dart';
 import '../features/salary/domain/salary_config.dart';
 import '../features/salary_simulator/data/salary_scenario_repository.dart';
@@ -120,9 +122,11 @@ class LocaleController extends StateNotifier<Locale> {
   Future<void> _load() async {
     final code = await store.getString(AppConstants.keyLocale);
     if (code == 'vi' || code == 'en') state = Locale(code!);
+    AppStrings.activeLocale = state;
   }
   Future<void> setLocale(Locale locale) async {
     state = locale;
+    AppStrings.activeLocale = locale;
     await store.setString(AppConstants.keyLocale, locale.languageCode);
   }
 }
@@ -135,8 +139,13 @@ final officeConfigProvider = FutureProvider<OfficeLocationConfig>((ref) async {
   return ref.watch(settingsRepositoryProvider).getOfficeConfig();
 });
 
-final salaryConfigProvider = FutureProvider<SalaryConfig>((ref) async {
-  return ref.watch(settingsRepositoryProvider).getSalaryConfig();
+final salaryConfigsProvider = FutureProvider<List<SalaryConfig>>((ref) async {
+  return ref.watch(settingsRepositoryProvider).getSalaryConfigs();
+});
+
+/// Effective salary configuration for the given month.
+final salaryConfigProvider = FutureProvider.family<SalaryConfig, DateTime>((ref, month) async {
+  return ref.watch(settingsRepositoryProvider).getSalaryConfigFor(year: month.year, month: month.month);
 });
 
 final notificationPrefsProvider = FutureProvider<NotificationPrefs>((ref) async {
@@ -184,6 +193,12 @@ final monthLeavesProvider = FutureProvider.family<List<LeaveRecord>, DateTime>((
 // --- Salary / Simulator ---
 final salaryCalculatorProvider = Provider<SalaryCalculator>((ref) => const SalaryCalculator());
 final salaryScenarioRepositoryProvider = Provider<SalaryScenarioRepository>((ref) => MockSalaryScenarioRepository(ref.watch(localStoreProvider)));
+
+// --- Notes ---
+final monthlyNoteRepositoryProvider = Provider<MonthlyNoteRepository>((ref) => MockMonthlyNoteRepository(ref.watch(localStoreProvider)));
+final monthlyNoteProvider = FutureProvider.family<String, DateTime>((ref, month) async {
+  return ref.watch(monthlyNoteRepositoryProvider).get(month.year, month.month);
+});
 
 // --- Monthly lock ---
 final monthlyLockRepositoryProvider = Provider<MonthlyLockRepository>((ref) => MockMonthlyLockRepository(ref.watch(localStoreProvider)));

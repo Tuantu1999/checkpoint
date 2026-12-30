@@ -4,9 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_tokens.dart';
-import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/enums.dart';
 import '../../../core/widgets/common_widgets.dart';
-import '../../location/data/location_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -30,34 +29,34 @@ class SettingsScreen extends ConsumerWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1), child: Text((user?.name.isNotEmpty == true ? user!.name[0] : 'U').toUpperCase())),
-              title: Text(user?.name ?? 'User'),
+              title: Text(user?.name ?? l10n.t('user')),
               subtitle: Text(user?.email ?? ''),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/app/settings/profile'),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          SectionCard(title: 'Configuration', child: Column(children: [
-            _tile(context, Icons.payments_outlined, 'Salary configuration', 'Salary, schedule, allowances, deductions', () => context.push('/app/settings/salary-config')),
+          SectionCard(title: l10n.t('configuration'), child: Column(children: [
+            _tile(context, Icons.payments_outlined, l10n.t('salary_configuration'), l10n.t('config_salary_sub'), () => context.push('/app/settings/salary-config')),
             const Divider(),
-            _tile(context, Icons.location_on_outlined, 'Office location & geofence', 'Office coordinates, radius, GPS accuracy', () => context.push('/app/settings/office-location')),
+            _tile(context, Icons.location_on_outlined, l10n.t('office_location'), l10n.t('config_office_sub'), () => context.push('/app/settings/office-location')),
           ])),
           const SizedBox(height: AppSpacing.lg),
-          SectionCard(title: 'Notifications', child: notifAsync.when(
+          SectionCard(title: l10n.t('notifications'), child: notifAsync.when(
             loading: () => const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()),
             error: (e, _) => Text('$e'),
             data: (prefs) => Column(children: [
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Out warning (20 minutes)'),
-                subtitle: const Text('Notify when you have been Out for 20 minutes'),
+                title: Text(l10n.t('out_warning_20_title')),
+                subtitle: Text(l10n.t('out_warning_20_sub')),
                 value: prefs.outWarning20,
                 onChanged: (v) async { await ref.read(settingsRepositoryProvider).saveNotificationPrefs(prefs.copyWith(outWarning20: v)); ref.invalidate(notificationPrefsProvider); },
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Out warning (30 minutes)'),
-                subtitle: const Text('Notify when you have been Out for 30 minutes'),
+                title: Text(l10n.t('out_warning_30_title')),
+                subtitle: Text(l10n.t('out_warning_30_sub')),
                 value: prefs.outWarning30,
                 onChanged: (v) async { await ref.read(settingsRepositoryProvider).saveNotificationPrefs(prefs.copyWith(outWarning30: v)); ref.invalidate(notificationPrefsProvider); },
               ),
@@ -87,11 +86,11 @@ class SettingsScreen extends ConsumerWidget {
             RadioListTile<ThemeMode>(contentPadding: EdgeInsets.zero, value: ThemeMode.dark, groupValue: themeMode, onChanged: (v) => ref.read(themeModeProvider.notifier).setMode(v!), title: Text(l10n.t('dark'))),
           ])),
           const SizedBox(height: AppSpacing.lg),
-          SectionCard(title: 'GPS (Demo mode)', subtitle: 'Mock mode is enabled by default for demo stability. GPS is captured only on tap.', child: Column(children: [
+          SectionCard(title: l10n.t('mock_gps'), subtitle: l10n.t('mock_gps_sub'), child: Column(children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Use simulated GPS'),
-              subtitle: const Text('Disable to use real device GPS (requires permission).'),
+              title: Text(l10n.t('use_simulated_gps')),
+              subtitle: Text(l10n.t('use_simulated_gps_sub')),
               value: useMock,
               onChanged: (v) => ref.read(useMockLocationProvider.notifier).state = v,
             ),
@@ -99,55 +98,55 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               DropdownButtonFormField<MockGpsMode>(
                 value: mockMode,
-                decoration: const InputDecoration(labelText: 'Simulated GPS scenario'),
-                items: MockGpsMode.values.map((m) => DropdownMenuItem(value: m, child: Text(m.name))).toList(),
+                decoration: InputDecoration(labelText: l10n.t('simulated_gps_scenario')),
+                items: MockGpsMode.values.map((m) => DropdownMenuItem(value: m, child: Text(l10n.mockGpsLabel(m.name)))).toList(),
                 onChanged: (v) => ref.read(mockGpsModeProvider.notifier).state = v ?? MockGpsMode.insideGeofence,
               ),
             ],
           ])),
           const SizedBox(height: AppSpacing.lg),
-          SectionCard(title: 'Data & privacy', child: Column(children: [
+          SectionCard(title: l10n.t('data_privacy'), child: Column(children: [
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.privacy_tip_outlined),
-              title: const Text('Privacy'),
-              subtitle: const Text('Location is captured only when you tap Check-in/Out/In/Check-out. No continuous or background tracking.'),
+              title: Text(l10n.t('privacy')),
+              subtitle: Text(l10n.t('privacy_sub')),
             ),
             const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.download_outlined),
-              title: const Text('Export data (demo)'),
-              subtitle: const Text('Exports are not connected to a backend in mock mode.'),
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Demo mode: data export will be available when backend is connected.'))),
+              title: Text(l10n.t('export_data')),
+              subtitle: Text(l10n.t('export_data_sub')),
+              onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.t('export_demo_msg')))),
             ),
             const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.delete_outline, color: AppColors.danger),
-              title: const Text('Reset demo data'),
-              subtitle: const Text('Restore seeded attendance/leave demo records.'),
+              title: Text(l10n.t('reset_demo_data')),
+              subtitle: Text(l10n.t('restore_demo_data')),
               onTap: () async {
                 final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-                  title: const Text('Reset demo data?'),
-                  content: const Text('This resets mock attendance and leave records to the demo seed.'),
-                  actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: const Text('Cancel')), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: const Text('Reset'))],
+                  title: Text(l10n.t('reset_demo_title')),
+                  content: Text(l10n.t('reset_demo_body')),
+                  actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: Text(l10n.t('cancel'))), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: Text(l10n.t('reset')))],
                 ));
                 if (ok != true) return;
                 await ref.read(attendanceRepositoryProvider).resetDemoData();
                 ref.invalidate(todayAttendanceProvider);
                 ref.invalidate(monthAttendanceProvider(DateTime(DateTime.now().year, DateTime.now().month)));
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Demo data reset.')));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.t('demo_data_reset'))));
               },
             ),
           ])),
           const SizedBox(height: AppSpacing.lg),
-          SectionCard(title: 'About', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${AppConstants.appName} v1.0.0', style: Theme.of(context).textTheme.titleMedium),
+          SectionCard(title: l10n.t('about'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${l10n.t('app_name')} v1.0.0', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text(AppConstants.slogan, style: Theme.of(context).textTheme.bodySmall),
+            Text(l10n.t('slogan'), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
-            Text('Frontend demo build. Mock repositories are used; API integration is prepared via repository interfaces.', style: Theme.of(context).textTheme.bodySmall),
+            Text(l10n.t('about_demo_desc'), style: Theme.of(context).textTheme.bodySmall),
           ])),
           const SizedBox(height: AppSpacing.lg),
           FilledButton.tonalIcon(
@@ -155,7 +154,7 @@ class SettingsScreen extends ConsumerWidget {
               await ref.read(authStateProvider.notifier).logout();
             },
             icon: const Icon(Icons.logout),
-            label: const Text('Log out'),
+            label: Text(l10n.t('logout')),
           ),
           const SizedBox(height: 24),
         ],
